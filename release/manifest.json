@@ -4,7 +4,7 @@
     {
       "edition": "Xbox 360 disc",
       "xex_sha256": "7b10cddd19ea8ceb923581dddc9642bbf1c3c76301d34144d61851dc8ab4edf2",
-      "nro": "tasm-nx.nro",
+      "nro": "re_tasm-nx.nro",
       "nro_sha256": "c0cc1214110059d6b6d43d1c3403325fd4c6415f2416f8039627e2663fd51cef",
       "game_files": {
         "Data/01_Tower_010_Lobby.pkz": 14286848,

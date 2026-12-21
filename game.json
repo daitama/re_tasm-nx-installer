@@ -1,7 +1,7 @@
 {
   "title": "The Amazing Spider-Man",
-  "package": "tasm-nx",
-  "nro": "tasm-nx.nro",
+  "package": "re_tasm-nx",
+  "nro": "re_tasm-nx.nro",
   "nro_from_player": true,
   "shaders": true,
   "asis": [
@@ -30,7 +30,7 @@
     "dlc": "The game's downloadable content, as the Xbox 360 packages you have (<code>LIVE</code> or <code>PIRS</code> files), or a folder of them. The game reads them in place from <code>dlc/</code>.",
     "settings": "The package holds the port's default settings file, <code>tasm.toml</code>; the start menu's Settings change it.",
     "footer": "The Amazing Spider-Man is a trademark of Marvel and Activision. Unofficial fan port: not affiliated with or endorsed by Activision, Marvel, Beenox, Microsoft or Nintendo.",
-    "nro": "The port's NRO, <code>tasm-nx.nro</code>, from the port's releases page (it carries title update 2, so this site does not serve it). The page checks it is the one this release was made for, and puts it in the package.",
-    "game_files": "Also put your game's files in the zip (<code>game_root/</code>) and your DLC packages (<code>dlc/</code>). Unticked, the zip holds only the port and the files made here, and you copy the game's files to <code>switch/tasm-nx/game_root/</code> (and the DLC to <code>switch/tasm-nx/dlc/</code>) yourself, as they are."
+    "nro": "The port's NRO, <code>re_tasm-nx.nro</code>, from the port's <a href=\"https://github.com/daitama/re_tasm-nx/releases\">releases page</a> (it carries title update 2, so this site does not serve it). The page checks it is the one this release was made for, and puts it in the package.",
+    "game_files": "Also put your game's files in the zip (<code>game_root/</code>) and your DLC packages (<code>dlc/</code>). Unticked, the zip holds only the port and the files made here, and you copy the game's files to <code>switch/re_tasm-nx/game_root/</code> (and the DLC to <code>switch/re_tasm-nx/dlc/</code>) yourself, as they are."
   }
 }

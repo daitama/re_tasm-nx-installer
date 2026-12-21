@@ -1,6 +1,6 @@
-# tasm-nx-installer
+# re_tasm-nx-installer
 
-The web installer of **tasm-nx**, the unofficial Nintendo Switch port of The Amazing Spider-Man (Xbox 360). It makes
+The web installer of **[re_tasm-nx](https://github.com/daitama/re_tasm-nx)**, the unofficial Nintendo Switch port of The Amazing Spider-Man (Xbox 360). It makes
 the Switch package from **your own copy** of the game, in your browser: nothing is uploaded, and this site holds no
 game data.
 
@@ -10,24 +10,24 @@ You need:
 
 - your Xbox 360 disc of The Amazing Spider-Man, as an `.iso` or the folder it was extracted to (`default.xex`,
   `Data/`, `Video/`); title update 2 is built into the port, so it is not needed;
-- `tasm-nx.nro`, from the port's releases page (this site does not serve it);
+- `re_tasm-nx.nro`, from the port's [releases page](https://github.com/daitama/re_tasm-nx/releases) (this site does not serve it);
 - a Chromium browser (Chrome or Edge) on a PC, with a few GB of free memory. Making every shader takes a while: leave
   the tab open until the zip is written.
 
-Then open the page, choose the NRO and the game, and press **Create tasm-nx.zip**. Copy the zip's `switch/` folder to
+Then open the page, choose the NRO and the game, and press **Create re_tasm-nx.zip**. Copy the zip's `switch/` folder to
 the root of the SD card, and copy your game's extracted files (`Default.xex`, `Data/`, `Video/`) to
-`switch/tasm-nx/game_root/` and any DLC packages to `switch/tasm-nx/dlc/`, as they are. (A box on the page puts the
+`switch/re_tasm-nx/game_root/` and any DLC packages to `switch/re_tasm-nx/dlc/`, as they are. (A box on the page puts the
 game's files and the DLC in the zip too, if you prefer one bigger download.) The zip holds:
 
 | Path on the SD card | What it is |
 |---|---|
-| `switch/tasm-nx/tasm-nx.nro` | the port |
-| `switch/tasm-nx/game_root/` | your game's files, only with the box ticked |
-| `switch/tasm-nx/deko3d_glsl.bin` | the game's shaders, made from your `default.xex` and `Data/*.pkz` |
-| `switch/tasm-nx/deko3d_shaders.bin`, `pipeline_list.bin` | the shaders compiled for the Switch's GPU (the box "compile" on the page), so the game starts without compile stutters |
-| `switch/tasm-nx/cache/vfs_index_game_root.bin` | the index of `game_root/`, so the first start skips the folder scan |
-| `switch/tasm-nx/dlc/` | your DLC packages, only with the box ticked |
-| `switch/tasm-nx/tasm.toml` | the port's default settings |
+| `switch/re_tasm-nx/re_tasm-nx.nro` | the port |
+| `switch/re_tasm-nx/game_root/` | your game's files, only with the box ticked |
+| `switch/re_tasm-nx/deko3d_glsl.bin` | the game's shaders, made from your `default.xex` and `Data/*.pkz` |
+| `switch/re_tasm-nx/deko3d_shaders.bin`, `pipeline_list.bin` | the shaders compiled for the Switch's GPU (the box "compile" on the page), so the game starts without compile stutters |
+| `switch/re_tasm-nx/cache/vfs_index_game_root.bin` | the index of `game_root/`, so the first start skips the folder scan |
+| `switch/re_tasm-nx/dlc/` | your DLC packages, only with the box ticked |
+| `switch/re_tasm-nx/tasm.toml` | the port's default settings |
 
 ## How it finds the shaders
 
@@ -45,7 +45,7 @@ The Amazing Spider-Man keeps its 13,309 shaders in three places; the release's `
 
 ## Making a release
 
-From the port's tree (`tasm-nx`), with the game extracted to `../game/disc`:
+From the port's tree ([re_tasm-nx](https://github.com/daitama/re_tasm-nx)), with the game extracted to `../game/disc`:
 
 1. `py -3.14 tools/tasm_shader_records.py --data ../game/disc/Data --dump out/renut_shader_dump --image <installer>/out/disc_image.bin --out out/tasm_shader_records.json`
    (`out/disc_image.bin`: `node tools/disc_image_node.mjs <game>/Default.xex out/disc_image.bin` here, the disc's image as
@@ -55,7 +55,7 @@ From the port's tree (`tasm-nx`), with the game extracted to `../game/disc`:
 3. Here: `py -3.14 tools/sync_from_base.py --base <port>` (the port's shader passes), then
 
    ```bash
-   py -3.14 tools/make_release.py --port <port> --nro <port>/app/out/switch-installer/renut.nro --game <game> --image out/disc_image.bin --records <port>/out/tasm_shader_records.json --pipeline-list <a console's pipeline_list.bin> --file <port>/out/final_sd/switch/tasm-nx/tasm.toml:tasm.toml --version <version>
+   py -3.14 tools/make_release.py --port <port> --nro <port>/app/out/switch-installer/renut.nro --game <game> --image out/disc_image.bin --records <port>/out/tasm_shader_records.json --pipeline-list <a console's pipeline_list.bin> --file <port>/out/final_sd/switch/re_tasm-nx/tasm.toml:tasm.toml --version <version>
    ```
 
 4. Check it: `node test/full_node.mjs <game> out/test.zip --native-glsl=<port>/out/deko3d_shaders/glsl_opt` and
