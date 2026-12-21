@@ -31,7 +31,10 @@ import sys
 import tempfile
 import zipfile
 
-import lz4.block
+try:
+    import lz4.block  # only for packed game files (.lz4b); a zip without the game's files needs none
+except ImportError:
+    lz4 = None
 
 # The names the base reads as stand-ins (lib/vfs_index.js standIn): a file of the game folder with one is copied as it is.
 STAND_IN = re.compile(r'\.(lz4b|xmop|xmo|opcm|hevc)$', re.I)
@@ -258,6 +261,14 @@ def main():
                 placed.add(entry)
             print(f'title update: {len(want)} files right (default.xexp in game_root/, {len(want) - 1} in update/)')
         count = packed_in = packed_out = as_is = 0
+        # tasm-nx-installer (2026-12-21): game.json "game_files": false (the page's box unticked, the default): the
+        # player copies the game's files to game_root/ themself; the zip has only the folder's index
+        if cfg.get('game_files') is False and not any(n.startswith(root + 'game_root/') for n in names):
+            if root + 'cache/vfs_index_game_root.bin' not in names:
+                raise SystemExit('FAIL: no game files and no cache/vfs_index_game_root.bin')
+            print('game_root: not in the zip (game.json game_files false); the folder index is there')
+            print('OK')
+            return
         for dirpath, _, files in os.walk(game):
             for f in sorted(files):
                 original = os.path.join(dirpath, f)
