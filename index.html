@@ -140,6 +140,9 @@
       <span id="movies-text">Re-encode the movies to H.265 (recommended: the Switch's video hardware plays them). Needs a
         browser with an H.265 encoder (Chrome or Edge on a recent graphics card); without one, or unticked, the original
         movies are kept.</span></label>
+    <!-- tasm-nx-installer (2026-12-21): game.json "game_files": false, the game's files out of the zip unless ticked -->
+    <label class="option" id="game-files-row" hidden><input id="game-files" type="checkbox">
+      <span data-text="game_files"></span></label>
     <!-- 2026-11-26 (ilomilo-nx, the user: "give an option to exclude the trial video"): game.json "leave_out" -->
     <label class="option" id="leave-out-row" hidden><input id="leave-out" type="checkbox" checked>
       <span id="leave-out-text">Leave out the files this port never uses (recommended).</span></label>

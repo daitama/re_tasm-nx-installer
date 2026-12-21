@@ -14,17 +14,19 @@ You need:
 - a Chromium browser (Chrome or Edge) on a PC, with a few GB of free memory. Making every shader takes a while: leave
   the tab open until the zip is written.
 
-Then open the page, choose the NRO, the game and (optionally) your DLC packages, and press **Create tasm-nx.zip**. Copy
-the zip's `switch/` folder to the root of the SD card. The package holds:
+Then open the page, choose the NRO and the game, and press **Create tasm-nx.zip**. Copy the zip's `switch/` folder to
+the root of the SD card, and copy your game's extracted files (`Default.xex`, `Data/`, `Video/`) to
+`switch/tasm-nx/game_root/` and any DLC packages to `switch/tasm-nx/dlc/`, as they are. (A box on the page puts the
+game's files and the DLC in the zip too, if you prefer one bigger download.) The zip holds:
 
 | Path on the SD card | What it is |
 |---|---|
 | `switch/tasm-nx/tasm-nx.nro` | the port |
-| `switch/tasm-nx/game_root/` | your game's files |
+| `switch/tasm-nx/game_root/` | your game's files, only with the box ticked |
 | `switch/tasm-nx/deko3d_glsl.bin` | the game's shaders, made from your `default.xex` and `Data/*.pkz` |
 | `switch/tasm-nx/deko3d_shaders.bin`, `pipeline_list.bin` | the shaders compiled for the Switch's GPU (the box "compile" on the page), so the game starts without compile stutters |
 | `switch/tasm-nx/cache/vfs_index_game_root.bin` | the index of `game_root/`, so the first start skips the folder scan |
-| `switch/tasm-nx/dlc/` | your DLC packages, if you chose any |
+| `switch/tasm-nx/dlc/` | your DLC packages, only with the box ticked |
 | `switch/tasm-nx/tasm.toml` | the port's default settings |
 
 ## How it finds the shaders
@@ -57,7 +59,7 @@ From the port's tree (`tasm-nx`), with the game extracted to `../game/disc`:
    ```
 
 4. Check it: `node test/full_node.mjs <game> out/test.zip --native-glsl=<port>/out/deko3d_shaders/glsl_opt` and
-   `python test/check_zip.py out/test.zip <game>`. The zip is game data: never commit or share it.
+   `python test/check_zip.py out/test.zip <game>` (with `--with-game` on `full_node.mjs`, the zip as a player who ticks the box gets it). The zip is game data: never commit or share it.
 5. Commit `release/` (never `release/*.nro`: the NRO carries title update 2 and goes only to the port's releases
    page), then `python test/check_release.py`.
 

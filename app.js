@@ -51,6 +51,7 @@ game.then((g) => {
   $('reencode-note').hidden = !g.movies && !g.audio;
   if (g.texts?.movies) $('movies-text').innerHTML = g.texts.movies;  // the game's figures, when game.json has them
   if (g.texts?.audio) $('audio-text').innerHTML = g.texts.audio;
+  $('game-files-row').hidden = g.game_files !== false;  // tasm-nx-installer: the game's files in the zip, when ticked
   $('leave-out-row').hidden = !g.leave_out;  // ilomilo-nx (2026-11-26): the trial's movie, left out by default
   if (g.leave_out?.text) $('leave-out-text').innerHTML = g.leave_out.text;
   create.textContent = `Create ${g.package}.zip`;
@@ -437,6 +438,7 @@ create.addEventListener('click', async () => {
   // "Make sure you give option for user not to rencode as well")
   const options = { movies: !!$('movies')?.checked, audio: !!$('audio')?.checked,
                     leave_out: $('leave-out') ? $('leave-out').checked : true,
+                    game_files: !!$('game-files')?.checked,
                     coverage: document.querySelector('input[name="coverage"]:checked')?.value };
   worker.postMessage({ entries, dlc, update: update || [], compile: compileBox.checked, options, lsfg: lsfgFiles || [],
                        nro: nroFile,

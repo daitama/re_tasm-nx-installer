@@ -133,7 +133,7 @@ else if (updateAt) {
 }
 const report = await buildPackage({
   game, manifest, files, dlc: dlcDir ? folderFiles(dlcDir) : [], update, fetchRelease, tools, sink, compile: !flag('no-compile'),
-  options: { movies: !flag('no-movies'), audio: !flag('no-audio'), leave_out: !flag('keep-unused'),
+  options: { movies: !flag('no-movies'), audio: !flag('no-audio'), leave_out: !flag('keep-unused'), game_files: flag('with-game'),
              coverage: opt('coverage', undefined) },
   events: {
     log: (t) => console.log(`${stamp()} ${t}`),
