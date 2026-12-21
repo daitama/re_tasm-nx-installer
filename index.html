@@ -62,6 +62,16 @@
       copy. Everything runs in <strong>this browser</strong>: nothing is uploaded.</p>
     <span class="version" id="version"></span>
   </header>
+  <!-- tasm-nx-installer (2026-12-21): the NRO is not on this site (it carries title update 2, which is never in git):
+       the player downloads it from the port's releases and chooses it here; it is checked against the manifest -->
+  <section id="nro-step" hidden>
+    <h2><span class="n"></span>Choose the port's NRO</h2>
+    <label class="button" for="nro">Choose <span data-game="nro"></span></label>
+    <input id="nro" type="file" accept=".nro">
+    <p class="note" data-text="nro"></p>
+    <div class="chosen" id="nro-chosen">Nothing chosen yet.</div>
+    <div class="detected" id="nro-detected" hidden></div>
+  </section>
   <section>
     <h2><span class="n">1. </span>Choose your game</h2>
     <label class="button" for="iso">Choose the disc image (.iso)</label>

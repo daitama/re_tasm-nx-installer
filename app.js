@@ -26,6 +26,9 @@ let busy = false;
 // 2026-12-11 (pgr4-nx hand-off 6): LSFG's shader cache, made from the player's Lossless.dll: [{ path, data }] or null;
 // lsfgBusy while it is being made
 let lsfgFiles = null;
+// tasm-nx-installer (2026-12-21): the NRO the player chose (game.json "nro_from_player"), checked against the manifest
+let nroFile = null;
+let needsNro = false;
 let lsfgBusy = false;
 let downloadFrame = null;
 
@@ -36,7 +39,8 @@ game.then((g) => {
   for (const el of document.querySelectorAll('[data-text]')) el.innerHTML = g.texts?.[el.dataset.text] || '';
   if ($('dlc-step')) $('dlc-step').hidden = !g.dlc;  // a port's page may leave the DLC step out (blur-nx-installer)
   $('update-step').hidden = !g.update;
-  $('lsfg-step').hidden = !g.lsfg;  // 2026-12-11: a port built with LSFG (the base's deko3d builds are)
+  $('lsfg-step').hidden = !g.lsfg;
+  $('nro-step').hidden = !g.nro_from_player;  // 2026-12-11: a port built with LSFG (the base's deko3d builds are)
   for (const el of document.querySelectorAll('[data-update]')) el.textContent = g.update?.[el.dataset.update] || '';
   // the steps' numbers, over the ones this game shows
   let n = 0;
@@ -94,6 +98,29 @@ async function sha256(blob) {
   return Array.from(d, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// tasm-nx-installer (2026-12-21): the port's NRO, from its releases page; the page checks it is the release's
+$('nro').addEventListener('change', async () => {
+  const file = $('nro').files[0];
+  $('nro').value = '';
+  if (!file) return;
+  nroFile = null;
+  updateCreate();
+  const box = $('nro-detected');
+  $('nro-chosen').textContent = `${file.name} (${(file.size / 1048576).toFixed(1)} MB)`;
+  show('busy', 'Checking it...', box);
+  const want = (await manifest).builds.map((b) => b.nro_sha256);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
+  const got = Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
+  if (!want.includes(got)) {
+    show('bad', 'This is not the NRO of this installer\'s release: download the one its releases page has for ' +
+         `version ${(await manifest).version}.`, box);
+    return;
+  }
+  nroFile = file;
+  show('good', 'The release\'s NRO.', box);
+  updateCreate();
+});
+
 function show(state, text, box = detected) {
   box.hidden = false;
   box.className = `detected ${state}`;
@@ -101,10 +128,10 @@ function show(state, text, box = detected) {
 }
 
 let needsUpdate = false;
-game.then((g) => { needsUpdate = !!g.update; updateCreate(); });
+game.then((g) => { needsUpdate = !!g.update; needsNro = !!g.nro_from_player; updateCreate(); });
 
 function updateCreate() {
-  create.disabled = busy || lsfgBusy || !entries || (needsUpdate && !update);
+  create.disabled = busy || lsfgBusy || !entries || (needsUpdate && !update) || (needsNro && !nroFile);
 }
 
 // list: [{ path (in the game), size, file, offset (in a disc image) }]
@@ -412,5 +439,6 @@ create.addEventListener('click', async () => {
                     leave_out: $('leave-out') ? $('leave-out').checked : true,
                     coverage: document.querySelector('input[name="coverage"]:checked')?.value };
   worker.postMessage({ entries, dlc, update: update || [], compile: compileBox.checked, options, lsfg: lsfgFiles || [],
+                       nro: nroFile,
                        port: channel.port1 }, [channel.port1]);
 });

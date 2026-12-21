@@ -97,6 +97,13 @@ async function tool(script, count, wrap) {
 
 self.onmessage = async ({ data }) => {
   const sink = portSink(data.port);
+  // tasm-nx-installer (2026-12-21): the NRO the player chose (game.json "nro_from_player"), in place of release/'s
+  const release = async (name, hash) => {
+    if (!data.nro || !name.toLowerCase().endsWith('.nro')) return fetchRelease(name, hash);
+    const bytes = new Uint8Array(await data.nro.arrayBuffer());
+    if (hash && (await sha256(bytes)) !== hash) throw new Error(`${data.nro.name} is not the release's NRO`);
+    return bytes;
+  };
   try {
     const [game, manifest] = (await Promise.all([fetchBytes('./game.json'), fetchBytes('./release/manifest.json')]))
       .map((b) => JSON.parse(new TextDecoder().decode(b)));
@@ -123,7 +130,7 @@ self.onmessage = async ({ data }) => {
     const report = await buildPackage({
       game, manifest, files: gameFiles(data.entries), dlc: gameFiles(data.dlc || []), update: gameFiles(data.update || []),
       lsfg: data.lsfg || [],  // 2026-12-11: LSFG's shader cache, made on the page (lib/lsfg.js)
-      fetchRelease, tools, sink,
+      fetchRelease: release, tools, sink,
       compile: data.compile !== false,
       options: data.options || {},
       events: {

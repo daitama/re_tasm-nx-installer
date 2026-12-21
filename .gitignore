@@ -10,3 +10,5 @@ out/
 *.zip
 # Pyodide's standard library: the page loads it (blur-nx-installer de297ce found it never committed: shaders failed)
 !vendor/pyodide/python_stdlib.zip
+# tasm-nx-installer: the NRO carries title update 2 (never in git): it is a release asset, chosen on the page
+release/*.nro

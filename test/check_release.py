@@ -11,6 +11,7 @@ cannot pass it. Run it before a push (on the commit) and after (on the page).
 """
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import urllib.error
@@ -46,7 +47,10 @@ def main():
     if manifest.get('shader_common_sha256'):
         wanted.append(('shader_common.h', manifest['shader_common_sha256']))
     for build in manifest['builds']:
-        wanted.append((build['nro'], build['nro_sha256']))
+        # tasm-nx-installer: the NRO is a release asset the player chooses on the page (game.json nro_from_player)
+        if not json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'game.json'),
+                              encoding='utf-8')).get('nro_from_player'):
+            wanted.append((build['nro'], build['nro_sha256']))
         if build.get('variants_sha256'):
             wanted.append(('variants.txt', build['variants_sha256']))
         if build.get('glsl_dict_sha256'):  # ssasr-nx-installer (2026-11-28): the shaders' zstd dictionary
