@@ -95,7 +95,15 @@ const query = new URLSearchParams(location.search);
 const compile = query.get('compile') !== '0';
 // 2026-11-23: ?movies=0 / ?audio=0 untick the re-encodes (game.json "movies", "audio"), as the page's options
 const options = { movies: query.get('movies') !== '0', audio: query.get('audio') !== '0' };
-worker.postMessage({ entries, dlc: [], update, compile, options, port: channel.port1 }, [channel.port1]);
+// tasm-nx-installer (2026-12-21): ?nro=1 gives the worker release/'s NRO as the player's chosen file (game.json
+// "nro_from_player"; app.js's NRO step), so the worker's check against the manifest's SHA-256 runs
+let nro = null;
+if (query.get('nro') === '1') {
+  const g = await (await fetch('../game.json')).json();
+  nro = new File([await (await fetch(`../release/${g.nro}`)).blob()], g.nro);
+  log(`NRO as the player's file: ${nro.name}, ${(nro.size / 1048576).toFixed(1)} MB`);
+}
+worker.postMessage({ entries, dlc: [], update, compile, options, nro, port: channel.port1 }, [channel.port1]);
 const ok = await done;
 await writes;
 log(ok ? `TEST ZIP WRITTEN: ${written} bytes in ${((performance.now() - started) / 1000).toFixed(0)} s` : 'TEST FAILED', ok ? 'good' : 'bad');

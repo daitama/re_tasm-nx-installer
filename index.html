@@ -147,18 +147,21 @@
     <label class="option" id="leave-out-row" hidden><input id="leave-out" type="checkbox" checked>
       <span id="leave-out-text">Leave out the files this port never uses (recommended).</span></label>
     <button id="create" class="primary" disabled>Create the zip</button>
-    <p class="note">The shaders are made from your game's own files on all of this computer's cores, and the game's files
-      are packed on all of them with LZ4 or ZXC (the game reads them as they were). The zip downloads while it is
-      written.</p>
+    <!-- tasm-nx-installer (2026-12-21): the game's files are never packed (game.json "asis": the .pkz are zlib already) -->
+    <p class="note">The shaders are made from your game's own files on all of this computer's cores. The game's files
+      go in the zip as they are, only when the box above is ticked. The zip downloads while it is written.</p>
     <progress id="bar" max="1" value="0" hidden></progress>
     <div id="log" role="log" aria-live="polite"></div>
   </section>
   <section>
     <h2><span class="n">4. </span>Copy it to the Switch</h2>
     <ol>
-      <li>If you have an older version, delete its <code>switch/<span data-game="package"></span>/game_root</code> folder
-        first: an unpacked archive left there is used instead of the packed one.</li>
-      <li>Extract the zip to the root of the SD card: it makes <code>switch/<span data-game="package"></span>/</code>.</li>
+      <!-- tasm-nx-installer (2026-12-21): no "delete game_root first" step: nothing here is packed, and the player's
+           game files are kept in game_root/ -->
+      <li>Extract the zip to the root of the SD card: it makes <code>switch/<span data-game="package"></span>/</code>.
+        An older version's files there are replaced; the game files you copied to <code>game_root/</code> stay.</li>
+      <li>If the box above was unticked, copy your game's files (the folder with <code>default.xex</code>, <code>Data</code>
+        and <code>Video</code>) to <code>switch/<span data-game="package"></span>/game_root/</code> as they are.</li>
       <li>In <strong>Sphaira</strong>, find the game, press X to open Options and choose <strong>Install Forwarder</strong>.
         Make sure <strong>Address Space</strong> is set to <strong>39-bit</strong>, choose <strong>Create Forwarder</strong>,
         then start the game from the Home Screen.</li>
