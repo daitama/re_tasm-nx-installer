@@ -8,6 +8,7 @@ import { listXiso } from './lib/xiso.js';
 import { checkGameFiles, describeProblems, optionalPaths } from './lib/game_check.js';
 import { checkUpdate, updateFromPackage } from './lib/update.js';
 import { prepareLsfg } from './lib/lsfg.js';  // 2026-12-11 (pgr4-nx hand-off 6): LSFG's shaders
+import { makeClock, timeLeft } from './lib/eta.js';
 
 const $ = (id) => document.getElementById(id);
 const folderInput = $('folder'), isoInput = $('iso'), chosen = $('chosen'), detected = $('detected');
@@ -127,6 +128,102 @@ function show(state, text, box = detected) {
   box.className = `detected ${state}`;
   box.textContent = text;
 }
+
+// tasm-nx-installer (2026-12-21; the user: "tambahkan perkiraan waktu serta progress bar yang detail di web installer"):
+// the time it takes, before and while it runs. Measured on a 12-thread desktop PC (worker.js: 8 GLSL threads, 11
+// compile threads), Node and Chrome alike: 13,183 shaders' GLSL in about 49 min, their 29,851 variants in about 11 min.
+const MEASURED = { glslMinutes: 49, glslThreads: 8, uamMinutes: 11, uamThreads: 11 };
+const STAGES = { prepare: 'Reading your game\'s files', glsl: 'Making the shaders',
+                 uam: 'Compiling the shader variants for the Switch', zip: 'Writing the zip' };
+let pageTitle = document.title;  // taken again at the start (game.json names the page after it loads)
+let run = null;  // the running build: { started, lastShown, clock (lib/eta.js) }
+let wakeLock = null;
+
+// worker.js's thread counts on this computer
+function threadsHere() {
+  const cores = Math.max(1, Math.min(16, (navigator.hardwareConcurrency || 4) - 1));
+  return { cores, glsl: Math.max(1, Math.min(cores, 8, navigator.deviceMemory || 8)) };
+}
+
+function minutesText(m) {
+  if (m < 90) return `${Math.round(m)} min`;
+  const t = Math.round(m / 10) * 10;  // 1 h 40 min, not 1.7 hours
+  return t % 60 ? `${Math.floor(t / 60)} h ${t % 60} min` : `${t / 60} hours`;
+}
+
+function duration(seconds) {
+  const s = Math.max(0, Math.round(seconds));
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  if (h) return `${h} h ${m} min`;
+  if (m >= 10) return `${m} min`;
+  return m ? `${m} min ${s % 60} s` : `${s} s`;
+}
+
+function clock(seconds) {
+  const s = Math.floor(seconds), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  const two = (n) => String(n).padStart(2, '0');
+  return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
+}
+
+// the estimate before the player starts: the measured minutes scaled by this computer's threads (its CPU's speed the
+// page cannot know: a range, up to twice that)
+function estimateMinutes() {
+  const t = threadsHere();
+  return MEASURED.glslMinutes * MEASURED.glslThreads / t.glsl +
+         (compileBox.checked ? MEASURED.uamMinutes * MEASURED.uamThreads / t.cores : 0) + 1;
+}
+
+async function showEstimate() {
+  const box = $('time-estimate');
+  if (!box) return;
+  const g = await game;
+  if (!g.shaders) { box.hidden = true; return; }
+  const t = threadsHere();
+  const m = estimateMinutes();
+  box.textContent = `Time: about ${minutesText(m)} to ${minutesText(2 * m)} on this computer (${t.cores + 1} threads), ` +
+                    'nearly all of it making the shaders (measured: 58 min on a 12-thread desktop PC). Keep this page ' +
+                    'open and the computer plugged in; the page keeps the screen awake while it works.';
+}
+
+// the bar, the step it is on with its count, the time gone and the time left (lib/eta.js)
+function showProgress(fraction, detail) {
+  bar.value = fraction;
+  document.title = `${Math.floor(fraction * 100)} % · ${pageTitle}`;
+  if (!detail || !run) return;
+  const now = performance.now() / 1000;
+  const stage = detail.stage;
+  const left = timeLeft(run.clock, now, run.started, detail);
+  const order = Object.keys(detail.steps || {});
+  const index = order.indexOf(stage);
+  const f = detail.total ? detail.done / detail.total : 0;
+  if (now - run.lastShown < 0.5 && f < 1) return;
+  run.lastShown = now;
+  let text = index >= 0 ? `Step ${index + 1} of ${order.length}: ${STAGES[stage] || stage}` : `${STAGES[stage] || stage}...`;
+  if (detail.total) {
+    text += stage === 'zip' ? ` — ${formatSize(detail.done)} of ${formatSize(detail.total)}`
+                            : ` — ${detail.done.toLocaleString('en')} of ${detail.total.toLocaleString('en')}`;
+    text += ` (${Math.floor(f * 100)} %)`;
+  }
+  $('status-stage').textContent = text;
+  $('status-time').textContent = `Overall ${Math.floor(fraction * 100)} % · elapsed ${clock(now - run.started)} · ` +
+    (left === null ? 'working out the time left...' : `about ${duration(left)} left`);
+}
+
+async function keepAwake(on) {
+  try {
+    if (on && !wakeLock && navigator.wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => (wakeLock = null));
+    } else if (!on && wakeLock) {
+      await wakeLock.release();
+      wakeLock = null;
+    }
+  } catch {}  // refused (a hidden page, a battery saver): the build goes on
+}
+// a wake lock ends when the page is hidden: taken again when it is shown while the build runs
+document.addEventListener('visibilitychange', () => { if (busy && document.visibilityState === 'visible') keepAwake(true); });
+compileBox.addEventListener('change', showEstimate);
+showEstimate();
 
 let needsUpdate = false;
 game.then((g) => { needsUpdate = !!g.update; needsNro = !!g.nro_from_player; updateCreate(); });
@@ -394,12 +491,21 @@ create.addEventListener('click', async () => {
   bar.hidden = false;
   bar.value = 0;
   logBox.textContent = '';
+  pageTitle = document.title;
+  const prior = (await game).shaders ? estimateMinutes() * 60 : null;
+  run = { started: performance.now() / 1000, lastShown: 0, clock: makeClock(prior) };
+  $('status').hidden = false;
+  $('status-stage').textContent = 'Starting...';
+  $('status-time').textContent = '';
+  keepAwake(true);
   const channel = new MessageChannel();
   const keepAlive = setInterval(() => controller.postMessage({ type: 'ping' }), 10000);
   const worker = new Worker('./worker.js', { type: 'module' });
   const finish = () => {
     clearInterval(keepAlive);
     worker.terminate();
+    keepAwake(false);
+    document.title = pageTitle;
     busy = false;
     updateCreate();
   };
@@ -407,7 +513,7 @@ create.addEventListener('click', async () => {
     if (data.type === 'log') {
       log(data.text);
     } else if (data.type === 'progress') {
-      bar.value = data.fraction;
+      showProgress(data.fraction, data.detail);
     } else if (data.type === 'start') {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const ack = new MessageChannel();
@@ -423,10 +529,13 @@ create.addEventListener('click', async () => {
       log(`Download started: ${zipName}, about ${formatSize(data.estimate)}. Keep this page open until it finishes.`);
     } else if (data.type === 'done') {
       bar.value = 1;
+      $('status-stage').textContent = `Done: ${zipName}, ${formatSize(data.size)}.`;
+      $('status-time').textContent = `Took ${duration(data.seconds)}.`;
       log(`Finished in ${data.seconds} s: ${zipName} is ${formatSize(data.size)}.`);
       finish();
     } else if (data.type === 'error') {
       log(`Error: ${data.message}`, true);
+      $('status-stage').textContent = 'Stopped by an error (see below).';
       finish();
     }
   };

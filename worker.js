@@ -135,7 +135,7 @@ self.onmessage = async ({ data }) => {
       options: data.options || {},
       events: {
         log: (text) => postMessage({ type: 'log', text }),
-        progress: (fraction) => postMessage({ type: 'progress', fraction }),
+        progress: (fraction, detail) => postMessage({ type: 'progress', fraction, detail }),
         start: (estimate) => postMessage({ type: 'start', estimate }),
       },
     });
