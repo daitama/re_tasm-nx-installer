@@ -36,4 +36,4 @@ built on [renut-nx-webinstaller](https://github.com/ChanseyIsTheBest/renut-nx-we
 `wasm/src/zxc/build.sh`, `wasm/src/xma/build.sh` and `wasm/src/wmv3/build.sh` (Emscripten).
 
 The licenses of the software in the NRO are listed in the port's repository, with its source code. `icon.png` is the
-port's own plain-text icon (no game artwork).
+game's cover image: it belongs to its owners and is not under this repository's license.

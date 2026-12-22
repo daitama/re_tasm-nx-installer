@@ -69,6 +69,7 @@ The template's own guide (codings, options, tests, local server) is [docs/renut_
 ## License
 
 GPL-3.0 (see [LICENSE](LICENSE)). Third-party components are listed in [NOTICES.md](NOTICES.md).
+The game's cover image (`icon.png`) belongs to its owners and is not under this license.
 
 The Amazing Spider-Man is a trademark of Marvel and Activision. This is an unofficial fan project, not affiliated with
 or endorsed by Activision, Marvel, Beenox, Microsoft or Nintendo.
