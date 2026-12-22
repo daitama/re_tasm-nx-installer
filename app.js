@@ -54,6 +54,8 @@ game.then((g) => {
     // the box itself is in the game's step, so that step stays and only its buttons go
     if (g.shaders_from_nro) $('game-pick').hidden = !needsGame;
     if ($('dlc-step')) $('dlc-step').hidden = !g.dlc || !needsGame;
+    for (const el of document.querySelectorAll('[data-with-game]')) el.hidden = !needsGame;
+    for (const el of document.querySelectorAll('[data-without-game]')) el.hidden = needsGame;
     numberSteps();
     updateCreate();
   };
@@ -297,6 +299,7 @@ game.then((g) => { needsUpdate = !!g.update; needsNro = !!g.nro_from_player; upd
 
 function updateCreate() {
   create.disabled = busy || lsfgBusy || (needsGame && !entries) || (needsUpdate && !update) || (needsNro && !nroFile && !nroOnSite);
+  $('game-files').disabled = busy;  // the last step's text stays the one of the zip being made
   $('create-hint').hidden = busy || !needsGame || !!entries;
 }
 
@@ -546,16 +549,18 @@ helper.catch(() => {});
 
 create.addEventListener('click', async () => {
   if ((needsGame && !entries) || busy || (needsUpdate && !update)) return;
+  busy = true;  // from the click on: a second one while the helper starts must not start a second run
+  updateCreate();
   let controller;
   try {
     controller = await helper;
   } catch (error) {
     log(`Error: ${error.message}`, true);
+    busy = false;
+    updateCreate();
     return;
   }
   const zipName = `${(await game).package}.zip`;
-  busy = true;
-  create.disabled = true;
   bar.hidden = false;
   bar.value = 0;
   logBox.textContent = '';
@@ -622,7 +627,9 @@ create.addEventListener('click', async () => {
     }
   };
   worker.onerror = (event) => {
-    log(`Error: ${event.message}`, true);
+    // no message: a file of the page's own program did not load (the connection)
+    log(`Error: ${event.message || 'part of this page did not load. Check the connection, reload the page and try again.'}`, true);
+    $('status-stage').textContent = 'Stopped by an error (see below).';
     finish();
   };
   // 2026-11-23: the re-encodes the page offers (game.json "movies", "audio"; vivapinata-nx-installer's, the user there:
