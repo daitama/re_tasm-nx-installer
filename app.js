@@ -30,6 +30,9 @@ let lsfgFiles = null;
 // tasm-nx-installer (2026-12-21): the NRO the player chose (game.json "nro_from_player"), checked against the manifest
 let nroFile = null;
 let needsNro = false;
+// tasm-nx-installer (2026-12-22, the user: the NRO taken from the port's release, no upload by the player): its size when
+// the published site has it (game.json "nro_url", put there by .github/workflows/pages.yml), else 0: the player chooses it
+let nroOnSite = 0;
 // tasm-nx-installer (2026-12-22): game.json "shaders_from_nro": the game (and the DLC) are asked for only when the box
 // puts their files in the zip
 let needsGame = true;
@@ -104,6 +107,38 @@ function log(text, error = false) {
 
 function formatSize(bytes) {
   return bytes >= 1 << 30 ? `${(bytes / (1 << 30)).toFixed(2)} GB` : `${(bytes / (1 << 20)).toFixed(0)} MB`;
+}
+
+// The NRO beside the page, if this site has it (a local copy of the page does not).
+game.then(async (g) => {
+  if (!g.nro_from_player || !g.nro_url) return;
+  try {
+    const r = await fetch(g.nro_url, { method: 'HEAD' });
+    if (r.ok) nroOnSite = Number(r.headers.get('content-length')) || 1;
+  } catch { /* the player chooses it */ }
+  if (!nroOnSite) return;
+  if (!nroFile) {
+    $('nro-chosen').textContent = 'Nothing to do here: the page gets the release\'s NRO by itself' +
+        (nroOnSite > 1 ? ` (${formatSize(nroOnSite)})` : '') + ' when you press Create.';
+  }
+  updateCreate();
+});
+
+async function fetchNro(g) {
+  const response = await fetch(g.nro_url);
+  if (!response.ok) throw new Error(`the site answered ${response.status}`);
+  const chunks = [];
+  let got = 0;
+  const reader = response.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    got += value.length;
+    if (nroOnSite > 1) bar.value = Math.min(1, got / nroOnSite);
+    $('status-stage').textContent = `Getting ${g.nro}: ${formatSize(got)}` + (nroOnSite > 1 ? ` of ${formatSize(nroOnSite)}` : '');
+  }
+  return new File(chunks, g.nro);  // the worker checks its SHA-256 against the manifest
 }
 
 async function sha256(blob) {
@@ -244,7 +279,7 @@ let needsUpdate = false;
 game.then((g) => { needsUpdate = !!g.update; needsNro = !!g.nro_from_player; updateCreate(); });
 
 function updateCreate() {
-  create.disabled = busy || lsfgBusy || (needsGame && !entries) || (needsUpdate && !update) || (needsNro && !nroFile);
+  create.disabled = busy || lsfgBusy || (needsGame && !entries) || (needsUpdate && !update) || (needsNro && !nroFile && !nroOnSite);
 }
 
 // list: [{ path (in the game), size, file, offset (in a disc image) }]
@@ -507,9 +542,22 @@ create.addEventListener('click', async () => {
   bar.value = 0;
   logBox.textContent = '';
   pageTitle = document.title;
+  $('status').hidden = false;
+  if (needsNro && !nroFile) {
+    $('status-time').textContent = '';
+    try {
+      nroFile = await fetchNro(await game);
+    } catch (error) {
+      log(`Error: could not get the NRO (${error.message}). Download it from the releases page and choose it in step 1.`, true);
+      $('status-stage').textContent = 'Stopped by an error (see below).';
+      busy = false;
+      updateCreate();
+      return;
+    }
+    bar.value = 0;
+  }
   const prior = (await game).shaders ? estimateMinutes() * 60 : null;
   run = { started: performance.now() / 1000, lastShown: 0, clock: makeClock(prior) };
-  $('status').hidden = false;
   $('status-stage').textContent = 'Starting...';
   $('status-time').textContent = '';
   keepAwake(true);

@@ -66,10 +66,10 @@
       time, so the game does not stutter while it meets them. Everything runs in <strong>this browser</strong>: nothing is uploaded.</p>
     <span class="version" id="version"></span>
   </header>
-  <!-- tasm-nx-installer (2026-12-21): the NRO is not on this site (it carries title update 2, which is never in git):
-       the player downloads it from the port's releases and chooses it here; it is checked against the manifest -->
+  <!-- tasm-nx-installer (2026-12-21): the NRO carries title update 2, which is never in git: the published site gets it
+       from the port's release (.github/workflows/pages.yml), or the player chooses it here; checked with the manifest -->
   <section id="nro-step" hidden>
-    <h2><span class="n"></span>Choose the port's NRO</h2>
+    <h2><span class="n"></span>The port's NRO</h2>
     <label class="button" for="nro">Choose <span data-game="nro"></span></label>
     <input id="nro" type="file" accept=".nro">
     <p class="note" data-text="nro"></p>
