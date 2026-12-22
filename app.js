@@ -9,6 +9,7 @@ import { checkGameFiles, describeProblems, optionalPaths } from './lib/game_chec
 import { checkUpdate, updateFromPackage } from './lib/update.js';
 import { prepareLsfg } from './lib/lsfg.js';  // 2026-12-11 (pgr4-nx hand-off 6): LSFG's shaders
 import { makeClock, timeLeft } from './lib/eta.js';
+import { readDlc, mergeDlc } from './lib/dlc.js';
 
 const $ = (id) => document.getElementById(id);
 const folderInput = $('folder'), isoInput = $('iso'), chosen = $('chosen'), detected = $('detected');
@@ -21,7 +22,8 @@ const create = $('create'), compileBox = $('compile'), bar = $('bar'), logBox = 
 const manifest = fetch('./release/manifest.json', { cache: 'no-cache' }).then((r) => r.json());
 const game = fetch('./game.json', { cache: 'no-cache' }).then((r) => r.json());
 let entries = null;
-let dlc = [];  // [{ path (under dlc/), size, file }]
+let dlc = [];  // lib/dlc.js: [{ id, name, path (under dlc/), size, file, known }]
+let dlcBusy = false;  // packages being read (out of a zip)
 let update = null;  // blur-nx (2026-11-18): the title update when game.json names one: [{ path (in the update), size, file }]
 let busy = false;
 // 2026-12-11 (pgr4-nx hand-off 6): LSFG's shader cache, made from the player's Lossless.dll: [{ path, data }] or null;
@@ -44,6 +46,7 @@ game.then((g) => {
   document.title = `${g.package} web installer`;
   for (const el of document.querySelectorAll('[data-game]')) el.textContent = g[el.dataset.game];
   for (const el of document.querySelectorAll('[data-text]')) el.innerHTML = g.texts?.[el.dataset.text] || '';
+  if (g.dlc && $('dlc-step')) showDlc();
   if ($('dlc-step')) $('dlc-step').hidden = !g.dlc;  // a port's page may leave the DLC step out (blur-nx-installer)
   $('update-step').hidden = !g.update;
   $('lsfg-step').hidden = !g.lsfg;
@@ -298,7 +301,8 @@ let needsUpdate = false;
 game.then((g) => { needsUpdate = !!g.update; needsNro = !!g.nro_from_player; updateCreate(); });
 
 function updateCreate() {
-  create.disabled = busy || lsfgBusy || (needsGame && !entries) || (needsUpdate && !update) || (needsNro && !nroFile && !nroOnSite);
+  create.disabled = busy || lsfgBusy || (needsGame && dlcBusy) || (needsGame && !entries) || (needsUpdate && !update) || (needsNro && !nroFile && !nroOnSite);
+  for (const el of [dlcInput, dlcFolderInput, $('dlc-clear')]) if (el) el.disabled = busy || dlcBusy;
   $('game-files').disabled = busy;  // the last step's text stays the one of the zip being made
   $('create-hint').hidden = busy || !needsGame || !!entries;
 }
@@ -340,31 +344,45 @@ async function choose(list, what) {
   updateCreate();
 }
 
-// The DLC: Xbox 360 packages ("LIVE", "PIRS" or "CON "), copied whole to switch/<package>/dlc/; the game installs them.
-async function chooseDlc(list) {
-  dlc = [];
+// The DLC: Xbox 360 packages, as they are or in a .zip (lib/dlc.js), copied whole to switch/<package>/dlc/; the game
+// installs them. Each choice adds to the ones before it. The list shows every pack the game has, found or not.
+async function showDlc(problems = [], ignored = 0) {
   const g = await game;
-  if (!list.length) {
-    dlcChosen.textContent = 'None.';
-    dlcDetected.hidden = true;
-    return;
+  const row = (name, pack) => {
+    const li = document.createElement('li');
+    li.className = pack ? 'found' : '';
+    for (const text of [pack ? '\u2713' : '\u2013', name, pack ? formatSize(pack.size) : 'not added']) {
+      li.append(Object.assign(document.createElement('span'), { textContent: text }));
+    }
+    return li;
+  };
+  const known = g.dlc_packs || [];
+  $('dlc-packs').replaceChildren(...known.map((k) => row(k.name, dlc.find((p) => p.known && p.name === k.name))),
+                                 ...dlc.filter((p) => !p.known).map((p) => row(p.name, p)));
+  const total = dlc.reduce((n, p) => n + p.size, 0);
+  dlcChosen.textContent = dlc.length
+    ? `${dlc.length} DLC pack${dlc.length === 1 ? '' : 's'} (${formatSize(total)}) will go to switch/${g.package}/dlc/.`
+    : 'No DLC chosen.';
+  $('dlc-clear').hidden = !dlc.length;
+  const lines = problems.map((p) => `${p.file}: ${p.why}.`);
+  if (ignored) lines.push(`${ignored} other file${ignored === 1 ? ' is' : 's are'} not an Xbox 360 package or a zip: left out.`);
+  dlcDetected.hidden = !lines.length;
+  dlcDetected.replaceChildren(...lines.map((text) => Object.assign(document.createElement('div'), { textContent: text })));
+}
+
+async function chooseDlc(list) {
+  if (!list.length || dlcBusy) return;
+  dlcBusy = true;
+  updateCreate();
+  let result = { packs: [], problems: [], ignored: 0 };
+  try {
+    result = await readDlc(list, await game, (name) => { dlcChosen.textContent = `Reading ${name}...`; });
+    dlc = mergeDlc(dlc, result.packs);
+  } finally {
+    dlcBusy = false;
+    updateCreate();
+    await showDlc(result.problems, result.ignored);
   }
-  const kept = [];
-  let skipped = 0;
-  for (const e of list) {
-    const magic = String.fromCharCode(...new Uint8Array(await e.file.slice(0, 4).arrayBuffer()));
-    if (e.size >= 0x1000 && (magic === 'LIVE' || magic === 'PIRS' || magic === 'CON ')) kept.push(e);
-    else skipped++;
-  }
-  const total = kept.reduce((n, e) => n + e.size, 0);
-  dlcChosen.textContent = `${kept.length} package${kept.length === 1 ? '' : 's'}, ${formatSize(total)}` +
-    (skipped ? ` (${skipped} other file${skipped === 1 ? '' : 's'} left out)` : '');
-  if (!kept.length) {
-    show('bad', 'None of these is an Xbox 360 package.', dlcDetected);
-    return;
-  }
-  show('good', `${kept.length} DLC package${kept.length === 1 ? '' : 's'} will go to switch/${g.package}/dlc/.`, dlcDetected);
-  dlc = kept;
 }
 
 // blur-nx (2026-11-18): the title update (game.json "update"), as the Xbox 360 package the player has (lib/stfs.js reads
@@ -451,6 +469,8 @@ updateFolderInput.addEventListener('change', async (event) => {
     show('bad', `${top}: ${error.message}`, updateDetected);
   }
 });
+
+$('dlc-clear')?.addEventListener('click', () => { dlc = []; showDlc(); });
 
 dlcInput?.addEventListener('change', async (event) => {
   const files = [...event.target.files];
@@ -638,7 +658,7 @@ create.addEventListener('click', async () => {
                     leave_out: $('leave-out') ? $('leave-out').checked : true,
                     game_files: !!$('game-files')?.checked,
                     coverage: document.querySelector('input[name="coverage"]:checked')?.value };
-  worker.postMessage({ entries: needsGame ? entries : [], dlc: needsGame ? dlc : [], update: update || [], compile: compileBox.checked, options, lsfg: lsfgFiles || [],
+  worker.postMessage({ entries: needsGame ? entries : [], dlc: needsGame ? dlc.map(({ path, size, file }) => ({ path, size, file })) : [], update: update || [], compile: compileBox.checked, options, lsfg: lsfgFiles || [],
                        nro: nroFile,
                        port: channel.port1 }, [channel.port1]);
 });

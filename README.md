@@ -9,13 +9,15 @@ stutters much less while it meets them: nothing is uploaded, and this site holds
 You need a Chromium browser (Chrome or Edge) on a PC, with a few GB of free memory. It takes some minutes: leave the tab open
 until the zip is written.
 
-1. Open the page and choose your game: the disc image (`.iso`) or the folder it was extracted to, and any DLC packages.
+1. Open the page and choose your game: the disc image (`.iso`) or the folder it was extracted to.
    Its files go in the zip, about 7 GB. If they are already on the SD card, untick the box: the page then needs no file.
-2. Press **Create re_tasm-nx.zip**. The page adds the latest port by itself.
-3. Copy the zip's `switch/` folder to the root of the SD card.
+2. Optional: add the DLC. The page takes Xbox 360 packages (one file each, a long name without an extension) as they are
+   or inside a `.zip`, and lists which of the four packs it found.
+3. Press **Create re_tasm-nx.zip**. The page adds the latest port by itself.
+4. Copy the zip's `switch/` folder to the root of the SD card.
 
 Without the game's files in the zip, copy them (`Default.xex`, `Data/`, `Video/`) to `switch/re_tasm-nx/game_root/` and
-any DLC packages to `switch/re_tasm-nx/dlc/`, as they are. The zip holds:
+any DLC packages to `switch/re_tasm-nx/dlc/`, as they are (out of their zips: the port reads packages only). The zip holds:
 
 | Path on the SD card | What it is |
 |---|---|

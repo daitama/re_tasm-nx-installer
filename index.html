@@ -39,6 +39,12 @@
       word-break: break-word; }
     .detected.good { border-color: var(--good); color: var(--good); }
     .detected.bad { border-color: var(--bad); color: var(--bad); }
+    ul.note { padding-left: 20px; margin-top: 4px; }
+    .packs { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; }
+    .packs li { display: flex; gap: 10px; background: var(--inset); border: 1px solid var(--line); border-radius: 10px;
+      padding: 6px 14px; color: var(--muted); }
+    .packs li span:nth-child(2) { flex: 1; overflow-wrap: anywhere; }
+    .packs li.found { border-color: var(--good); color: var(--good); }
     .option { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 12px; color: var(--muted); }
     .option input { margin-top: 5px; }
     .coverage { flex-direction: column; gap: 4px; margin-left: 26px; }
@@ -105,13 +111,15 @@
   </section>
   <section id="dlc-step">
     <h2><span class="n">2. </span>Add the DLC (optional)</h2>
-    <label class="button" for="dlc">Choose packages</label>
-    <label class="button" for="dlc-folder">Choose a folder of packages</label>
+    <label class="button" for="dlc">Choose packages or zips</label>
+    <label class="button" for="dlc-folder">Choose a folder</label>
+    <button type="button" id="dlc-clear" hidden>Remove all</button>
     <input id="dlc" type="file" multiple>
     <input id="dlc-folder" type="file" webkitdirectory>
-    <p class="note" data-text="dlc"></p>
-    <div class="chosen" id="dlc-chosen">None.</div>
-    <div class="detected" id="dlc-detected" hidden></div>
+    <div class="note" data-text="dlc"></div>
+    <ul class="packs" id="dlc-packs"></ul>
+    <div class="chosen" id="dlc-chosen" role="status">No DLC chosen.</div>
+    <div class="detected bad" id="dlc-detected" hidden></div>
   </section>
   <!-- 2026-12-11 (pgr4-nx hand-off 6; blacklight_reswitch's and celosia-nx's installers): LSFG frame generation's
        shaders, made here from the player's own Lossless.dll (lib/lsfg.js); game.json "lsfg" -->
@@ -175,7 +183,7 @@
       <li data-with-game>Your game's files, and the DLC you chose, are in the zip: there is nothing else to copy.</li>
       <li data-without-game>Copy your game's files (the folder with <code>default.xex</code>, <code>Data</code> and
         <code>Video</code>) to <code>switch/<span data-game="package"></span>/game_root/</code> and any DLC packages to
-        <code>switch/<span data-game="package"></span>/dlc/</code>, as they are. Skip this if they are already there.</li>
+        <code>switch/<span data-game="package"></span>/dlc/</code>, as they are (out of their zips). Skip this if they are already there.</li>
       <li>Open <code>re_tasm-nx</code> once from the <strong>Album</strong> and press <strong>A</strong> to install its
         HOME Menu icon, then start the game from that icon. (Or in Sphaira: Options, <strong>Install Forwarder</strong>,
         with Address Space 39-bit and CPU Cores 4.)</li>
