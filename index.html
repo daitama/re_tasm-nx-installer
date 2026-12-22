@@ -156,10 +156,10 @@
     <p id="nro-auto" hidden></p>
     <p class="note" id="time-estimate"></p>
     <button id="create" class="primary" disabled>Create the zip</button>
-    <p class="note" id="create-hint" hidden>Choose your game in step 1 first, or untick its box.</p>
+    <p class="note" id="create-hint" hidden>Choose your game above first, or untick its box.</p>
     <!-- tasm-nx-installer (2026-12-21): the game's files are never packed (game.json "asis": the .pkz are zlib already) -->
     <p class="note">The shaders built into the NRO are compiled on all of this computer's cores. The game's files go in
-      the zip as they are, only when the box in step 1 is ticked. The zip downloads while it is written.</p>
+      the zip as they are, only when the box above is ticked. The zip downloads while it is written.</p>
     <progress id="bar" max="1" value="0" hidden></progress>
     <div id="status" hidden><div id="status-stage"></div><div id="status-time"></div></div>
     <div id="log" role="log" aria-live="polite"></div>
@@ -171,7 +171,7 @@
            game files are kept in game_root/ -->
       <li>Extract the zip to the root of the SD card: it makes <code>switch/<span data-game="package"></span>/</code>.
         An older version's files there are replaced; the game files you copied to <code>game_root/</code> stay.</li>
-      <li>If you unticked the box in step 1, copy your game's files (the folder with <code>default.xex</code>, <code>Data</code>
+      <li>If you unticked the box for the game's files, copy your game's files (the folder with <code>default.xex</code>, <code>Data</code>
         and <code>Video</code>) to <code>switch/<span data-game="package"></span>/game_root/</code> as they are.</li>
       <li>Open <code>re_tasm-nx</code> once from the <strong>Album</strong> and press <strong>A</strong> to install its
         HOME Menu icon, then start the game from that icon. (Or in Sphaira: Options, <strong>Install Forwarder</strong>,

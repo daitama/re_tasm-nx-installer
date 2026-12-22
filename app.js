@@ -127,9 +127,11 @@ function askForNro() {
 game.then(async (g) => {
   if (!g.nro_from_player || !g.nro_url) return;
   try {
-    const r = await fetch(g.nro_url, { method: 'HEAD' });
-    // the size from the manifest: the site sends the file compressed, so its content-length is a smaller number
-    if (r.ok) nroOnSite = (await manifest).builds[0].nro_size || 1;
+    // its small .sha256 file, not the NRO: the site compresses that on its first request, which takes seconds. The size
+    // is the manifest's: the compressed file's content-length is a smaller number
+    const r = await fetch(`${g.nro_url}.sha256`, { cache: 'no-cache' });
+    const build = (await manifest).builds[0];
+    if (r.ok && (await r.text()).trim() === build.nro_sha256) nroOnSite = build.nro_size || 1;
   } catch { /* the player chooses it */ }
   if (!nroOnSite) return askForNro();
   $('nro-auto').textContent = `The latest port, ${g.package} v${(await manifest).version}` +
@@ -139,6 +141,7 @@ game.then(async (g) => {
 });
 
 async function fetchNro(g) {
+  $('status-stage').textContent = `Getting ${g.nro}...`;
   const response = await fetch(g.nro_url);
   if (!response.ok) throw new Error(`the site answered ${response.status}`);
   const chunks = [];
