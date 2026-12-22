@@ -47,15 +47,14 @@ game.then((g) => {
   if ($('dlc-step')) $('dlc-step').hidden = !g.dlc;  // a port's page may leave the DLC step out (blur-nx-installer)
   $('update-step').hidden = !g.update;
   $('lsfg-step').hidden = !g.lsfg;
-  $('nro-step').hidden = !g.nro_from_player;  // 2026-12-11: a port built with LSFG (the base's deko3d builds are)
+  $('nro-step').hidden = !g.nro_from_player || !!g.nro_url;  // 2026-12-11: a port built with LSFG (the base's deko3d builds are)
   for (const el of document.querySelectorAll('[data-update]')) el.textContent = g.update?.[el.dataset.update] || '';
   const gameSteps = () => {
     needsGame = !g.shaders_from_nro || $('game-files').checked;
-    $('game-step').hidden = !needsGame;
+    // the box itself is in the game's step, so that step stays and only its buttons go
+    if (g.shaders_from_nro) $('game-pick').hidden = !needsGame;
     if ($('dlc-step')) $('dlc-step').hidden = !g.dlc || !needsGame;
-    // the steps' numbers, over the ones this game shows
-    let n = 0;
-    for (const el of document.querySelectorAll('section:not([hidden]) h2 .n')) el.textContent = `${++n}. `;
+    numberSteps();
     updateCreate();
   };
   $('game-files').addEventListener('change', gameSteps);
@@ -109,6 +108,21 @@ function formatSize(bytes) {
   return bytes >= 1 << 30 ? `${(bytes / (1 << 30)).toFixed(2)} GB` : `${(bytes / (1 << 20)).toFixed(0)} MB`;
 }
 
+// the steps' numbers, over the ones this game shows
+function numberSteps() {
+  let n = 0;
+  for (const el of document.querySelectorAll('section:not([hidden]) h2 .n')) el.textContent = `${++n}. `;
+}
+
+// the player chooses the NRO only when this site cannot give it
+function askForNro() {
+  nroOnSite = 0;
+  $('nro-auto').hidden = true;
+  $('nro-step').hidden = false;
+  numberSteps();
+  updateCreate();
+}
+
 // The NRO beside the page, if this site has it (a local copy of the page does not).
 game.then(async (g) => {
   if (!g.nro_from_player || !g.nro_url) return;
@@ -117,11 +131,10 @@ game.then(async (g) => {
     // the size from the manifest: the site sends the file compressed, so its content-length is a smaller number
     if (r.ok) nroOnSite = (await manifest).builds[0].nro_size || 1;
   } catch { /* the player chooses it */ }
-  if (!nroOnSite) return;
-  if (!nroFile) {
-    $('nro-chosen').textContent = 'Nothing to do here: the page gets the release\'s NRO by itself' +
-        (nroOnSite > 1 ? ` (${formatSize(nroOnSite)})` : '') + ' when you press Create.';
-  }
+  if (!nroOnSite) return askForNro();
+  $('nro-auto').textContent = `The latest port, ${g.package} v${(await manifest).version}` +
+      (nroOnSite > 1 ? ` (${formatSize(nroOnSite)})` : '') + ', is added by itself.';
+  $('nro-auto').hidden = false;
   updateCreate();
 });
 
@@ -281,6 +294,7 @@ game.then((g) => { needsUpdate = !!g.update; needsNro = !!g.nro_from_player; upd
 
 function updateCreate() {
   create.disabled = busy || lsfgBusy || (needsGame && !entries) || (needsUpdate && !update) || (needsNro && !nroFile && !nroOnSite);
+  $('create-hint').hidden = busy || !needsGame || !!entries;
 }
 
 // list: [{ path (in the game), size, file, offset (in a disc image) }]
@@ -549,7 +563,8 @@ create.addEventListener('click', async () => {
     try {
       nroFile = await fetchNro(await game);
     } catch (error) {
-      log(`Error: could not get the NRO (${error.message}). Download it from the releases page and choose it in step 1.`, true);
+      log(`Error: could not get the NRO (${error.message}). Try again, or download it from the releases page and choose it in the step above.`, true);
+      askForNro();
       $('status-stage').textContent = 'Stopped by an error (see below).';
       busy = false;
       updateCreate();

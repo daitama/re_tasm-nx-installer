@@ -9,11 +9,13 @@ stutters much less while it meets them: nothing is uploaded, and this site holds
 You need a Chromium browser (Chrome or Edge) on a PC, with a few GB of free memory. It takes some minutes: leave the tab open
 until the zip is written.
 
-Open the page and press **Create re_tasm-nx.zip**: it gets the port's NRO by itself. (If it asks for the NRO instead,
-choose the one from the port's [releases page](https://github.com/daitama/re_tasm-nx/releases).) Copy the zip's `switch/` folder to the root of the SD
-card. Your game's extracted files (`Default.xex`, `Data/`, `Video/`) go to `switch/re_tasm-nx/game_root/` and any DLC
-packages to `switch/re_tasm-nx/dlc/`, as they are. (A box on the page puts them in the zip too, if you prefer one bigger
-download; the page then asks for your disc image or extracted folder.) The zip holds:
+1. Open the page and choose your game: the disc image (`.iso`) or the folder it was extracted to, and any DLC packages.
+   Its files go in the zip, about 7 GB. If they are already on the SD card, untick the box: the page then needs no file.
+2. Press **Create re_tasm-nx.zip**. The page adds the latest port by itself.
+3. Copy the zip's `switch/` folder to the root of the SD card.
+
+Without the game's files in the zip, copy them (`Default.xex`, `Data/`, `Video/`) to `switch/re_tasm-nx/game_root/` and
+any DLC packages to `switch/re_tasm-nx/dlc/`, as they are. The zip holds:
 
 | Path on the SD card | What it is |
 |---|---|
@@ -21,7 +23,7 @@ download; the page then asks for your disc image or extracted folder.) The zip h
 | `switch/re_tasm-nx/deko3d_shaders.bin`, `pipeline_list.bin` | the shaders compiled for the Switch's GPU |
 | `switch/re_tasm-nx/cache/vfs_index_game_root.bin` | the index of `game_root/`, so the first start skips the folder scan |
 | `switch/re_tasm-nx/tasm.toml` | the port's default settings |
-| `switch/re_tasm-nx/game_root/`, `dlc/` | your game's files and DLC packages, only with the box ticked |
+| `switch/re_tasm-nx/game_root/`, `dlc/` | your game's files and DLC packages, unless the box is unticked |
 
 ## Where the shaders come from
 

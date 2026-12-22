@@ -67,7 +67,7 @@
     <span class="version" id="version"></span>
   </header>
   <!-- tasm-nx-installer (2026-12-21): the NRO carries title update 2, which is never in git: the published site gets it
-       from the port's release (.github/workflows/pages.yml), or the player chooses it here; checked with the manifest -->
+       from the port's release (.github/workflows/pages.yml); only a site without it shows this step (2026-12-22) -->
   <section id="nro-step" hidden>
     <h2><span class="n"></span>The port's NRO</h2>
     <label class="button" for="nro">Choose <span data-game="nro"></span></label>
@@ -78,6 +78,11 @@
   </section>
   <section id="game-step">
     <h2><span class="n">1. </span>Choose your game</h2>
+    <!-- tasm-nx-installer (2026-12-21): game.json "game_files": false, the game's files out of the zip unless ticked;
+         2026-12-22 (the user): ticked by default, and here, over the buttons it needs -->
+    <label class="option" id="game-files-row" hidden><input id="game-files" type="checkbox" checked>
+      <span data-text="game_files"></span></label>
+    <div id="game-pick">
     <label class="button" for="iso">Choose the disc image (.iso)</label>
     <label class="button" for="folder">Choose an extracted folder</label>
     <input id="iso" type="file" accept=".iso">
@@ -85,6 +90,7 @@
     <p class="note" data-text="game"></p>
     <div class="chosen" id="chosen">Nothing chosen yet.</div>
     <div class="detected" id="detected" hidden></div>
+    </div>
   </section>
   <!-- blur-nx-installer (2026-11-18): the title update, for a port recompiled from one (game.json "update") -->
   <section id="update-step" hidden>
@@ -144,17 +150,16 @@
       <span id="movies-text">Re-encode the movies to H.265 (recommended: the Switch's video hardware plays them). Needs a
         browser with an H.265 encoder (Chrome or Edge on a recent graphics card); without one, or unticked, the original
         movies are kept.</span></label>
-    <!-- tasm-nx-installer (2026-12-21): game.json "game_files": false, the game's files out of the zip unless ticked -->
-    <label class="option" id="game-files-row" hidden><input id="game-files" type="checkbox">
-      <span data-text="game_files"></span></label>
     <!-- 2026-11-26 (ilomilo-nx, the user: "give an option to exclude the trial video"): game.json "leave_out" -->
     <label class="option" id="leave-out-row" hidden><input id="leave-out" type="checkbox" checked>
       <span id="leave-out-text">Leave out the files this port never uses (recommended).</span></label>
+    <p id="nro-auto" hidden></p>
     <p class="note" id="time-estimate"></p>
     <button id="create" class="primary" disabled>Create the zip</button>
+    <p class="note" id="create-hint" hidden>Choose your game in step 1 first, or untick its box.</p>
     <!-- tasm-nx-installer (2026-12-21): the game's files are never packed (game.json "asis": the .pkz are zlib already) -->
     <p class="note">The shaders built into the NRO are compiled on all of this computer's cores. The game's files go in
-      the zip as they are, only when the box above is ticked. The zip downloads while it is written.</p>
+      the zip as they are, only when the box in step 1 is ticked. The zip downloads while it is written.</p>
     <progress id="bar" max="1" value="0" hidden></progress>
     <div id="status" hidden><div id="status-stage"></div><div id="status-time"></div></div>
     <div id="log" role="log" aria-live="polite"></div>
@@ -166,7 +171,7 @@
            game files are kept in game_root/ -->
       <li>Extract the zip to the root of the SD card: it makes <code>switch/<span data-game="package"></span>/</code>.
         An older version's files there are replaced; the game files you copied to <code>game_root/</code> stay.</li>
-      <li>If the box above was unticked, copy your game's files (the folder with <code>default.xex</code>, <code>Data</code>
+      <li>If you unticked the box in step 1, copy your game's files (the folder with <code>default.xex</code>, <code>Data</code>
         and <code>Video</code>) to <code>switch/<span data-game="package"></span>/game_root/</code> as they are.</li>
       <li>Open <code>re_tasm-nx</code> once from the <strong>Album</strong> and press <strong>A</strong> to install its
         HOME Menu icon, then start the game from that icon. (Or in Sphaira: Options, <strong>Install Forwarder</strong>,

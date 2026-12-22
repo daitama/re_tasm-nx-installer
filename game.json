@@ -33,7 +33,7 @@
     "dlc": "The game's downloadable content, as the Xbox 360 packages you have (<code>LIVE</code> or <code>PIRS</code> files), or a folder of them. The game reads them in place from <code>dlc/</code>.",
     "settings": "The package holds the port's default settings file, <code>tasm.toml</code>; the start menu's Settings change it.",
     "footer": "The Amazing Spider-Man is a trademark of Marvel and Activision. Unofficial fan port: not affiliated with or endorsed by Activision, Marvel, Beenox, Microsoft or Nintendo.",
-    "nro": "The port's NRO, <code>re_tasm-nx.nro</code>, as on the port's <a href=\"https://github.com/daitama/re_tasm-nx/releases\">releases page</a>. If you already downloaded it you can choose it here. The page checks it is the one this release was made for, reads the shaders built into it, and puts it in the package.",
-    "game_files": "Also put your game's files in the zip (<code>game_root/</code>) and your DLC packages (<code>dlc/</code>): the page then asks for them above. Unticked, the page needs no game file, the zip holds only the port and the files made here, and you copy the game's files to <code>switch/re_tasm-nx/game_root/</code> (and the DLC to <code>switch/re_tasm-nx/dlc/</code>) yourself, as they are."
+    "nro": "This site could not give the port's NRO by itself. Download <code>re_tasm-nx.nro</code> from the port's <a href=\"https://github.com/daitama/re_tasm-nx/releases\">releases page</a> and choose it here. The page checks it is the one this release was made for, reads the shaders built into it, and puts it in the package.",
+    "game_files": "Put your game's files in the zip (recommended: the zip then has everything for the SD card, about 7 GB). They are read on this computer and not uploaded. Untick it if they are already on the SD card, or to copy them yourself to <code>switch/re_tasm-nx/game_root/</code> (and the DLC to <code>switch/re_tasm-nx/dlc/</code>)."
   }
 }
