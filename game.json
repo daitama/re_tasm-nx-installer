@@ -4,6 +4,7 @@
   "nro": "re_tasm-nx.nro",
   "nro_from_player": true,
   "shaders": true,
+  "compress_shaders": true,
   "asis": [
     ".*"
   ],

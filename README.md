@@ -43,6 +43,13 @@ The Amazing Spider-Man keeps its 13,309 shaders in three places; the release's `
 - **126 in the DLC packages**: built into the NRO (`renut_release_shaders.py --keep`), as the shaders a game makes at
   run time would be.
 
+## Compressed shader files
+
+`game.json` `"compress_shaders"`: `deko3d_glsl.bin` and `deko3d_shaders.bin` are zstd frames made against a dictionary
+stored in each file, about 78 MB together instead of 841 MB. The page makes the dictionaries itself from the player's
+own shaders (`lib/zstd.js`, `dictOf` / `sampleDict`): a ready-made one in `release/` would be pieces of the game's
+shaders, which this site must not hold. The NRO reads both forms.
+
 ## Making a release
 
 From the port's tree ([re_tasm-nx](https://github.com/daitama/re_tasm-nx)), with the game extracted to `../game/disc`:
