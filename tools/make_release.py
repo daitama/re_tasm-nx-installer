@@ -166,6 +166,7 @@ def main():
     nro = open(a.nro, 'rb').read()
     shutil.copyfile(a.nro, os.path.join(REL, game_cfg['nro']))
     build['nro_sha256'] = sha256(nro)
+    build['nro_size'] = len(nro)
     # 2026-11-18: the game's files, which the page checks the player's copy against (tools/game_files.py)
     from game_files import game_files
     build['game_files'] = game_files(a.game, game_cfg.get('skip', []))

@@ -114,7 +114,8 @@ game.then(async (g) => {
   if (!g.nro_from_player || !g.nro_url) return;
   try {
     const r = await fetch(g.nro_url, { method: 'HEAD' });
-    if (r.ok) nroOnSite = Number(r.headers.get('content-length')) || 1;
+    // the size from the manifest: the site sends the file compressed, so its content-length is a smaller number
+    if (r.ok) nroOnSite = (await manifest).builds[0].nro_size || 1;
   } catch { /* the player chooses it */ }
   if (!nroOnSite) return;
   if (!nroFile) {
