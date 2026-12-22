@@ -18,7 +18,6 @@
     "\\$TitleUpdate/.*",
     "achievements/.*",
     "AvatarAssetPack",
-    "nxeart",
     "default\\.xexp"
   ],
   "needs": [

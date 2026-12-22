@@ -16,7 +16,7 @@ until the zip is written.
 3. Press **Create re_tasm-nx.zip**. The page adds the latest port by itself.
 4. Copy the zip's `switch/` folder to the root of the SD card.
 
-Without the game's files in the zip, copy them (`Default.xex`, `Data/`, `Video/`) to `switch/re_tasm-nx/game_root/` and
+Without the game's files in the zip, copy them (`Default.xex`, `Data/`, `Video/`, `nxeart`) to `switch/re_tasm-nx/game_root/` and
 any DLC packages to `switch/re_tasm-nx/dlc/`, as they are (out of their zips: the port reads packages only). The zip holds:
 
 | Path on the SD card | What it is |
