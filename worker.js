@@ -114,8 +114,8 @@ self.onmessage = async ({ data }) => {
     const tools = {
       cores,
       glslThreads,
-      translator: game.shaders ? await createRenutHlslModule(quiet()) : null,
-      lzx: game.shaders ? await createLzxModule(quiet()) : null,
+      translator: game.shaders && !game.shaders_from_nro ? await createRenutHlslModule(quiet()) : null,
+      lzx: game.shaders && !game.shaders_from_nro ? await createLzxModule(quiet()) : null,
       xexp: game.shaders && game.update ? await createXexpModule(quiet()) : null,  // the title update's patch
       startGlsl: (n) => tool('./glsl_worker.js', n, glslMaker),
       startUam: (n) => tool('./uam_worker.js', n, uamCompile),
@@ -128,7 +128,7 @@ self.onmessage = async ({ data }) => {
       loadZstd: async () => (await import('./wasm/zstd.mjs')).default(quiet()),
     };
     const report = await buildPackage({
-      game, manifest, files: gameFiles(data.entries), dlc: gameFiles(data.dlc || []), update: gameFiles(data.update || []),
+      game, manifest, files: gameFiles(data.entries || []), dlc: gameFiles(data.dlc || []), update: gameFiles(data.update || []),
       lsfg: data.lsfg || [],  // 2026-12-11: LSFG's shader cache, made on the page (lib/lsfg.js)
       fetchRelease: release, tools, sink,
       compile: data.compile !== false,

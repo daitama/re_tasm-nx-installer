@@ -76,6 +76,19 @@ def find_shader_headers(data):
     return hdrs
 
 
+def nro_shader_count(nro):
+    # the GLSL package in the NRO (lib/nro.js): "BDKG", 1, count, dictionary size, table offset, data offset
+    at = nro.find(b'BDKG')
+    while at >= 0:
+        if at + 32 <= len(nro):
+            version, count, dictionary, table, data = struct.unpack_from('<5I', nro, at + 4)
+            if version == 1 and 0 < count <= 100000 and 32 + dictionary <= table <= 64 + dictionary and \
+                    table + 56 * count <= data < len(nro) - at:
+                return count
+        at = nro.find(b'BDKG', at + 1)
+    sys.exit('the NRO has no GLSL package')
+
+
 def generic_records(raw):
     # katamari_shader_files.py: { "image_sha256": [...], "files": [records] }; ssasr-nx's / pgr3-nx's records files:
     # { "records": [records], "nro_shaders": { why: [names] } }
@@ -140,7 +153,10 @@ def main():
     if a.variant_bytes is None:  # the 1.0.1 cache's mean, raw or compressed (6.23x at zstd 19 against its dictionary)
         a.variant_bytes = 2190 if a.dksh_dict else 13645
     game_cfg = json.load(open(os.path.join(HERE, 'game.json'), encoding='utf-8'))
-    image = open(a.image or os.path.join(a.port, 'out', 'renut_image.bin'), 'rb').read()
+    # tasm-nx-installer (2026-12-22): game.json "shaders_from_nro": the page reads the shaders out of the NRO, so the
+    # manifest only says how many there are (no image, dump or records)
+    from_nro = bool(game_cfg.get('shaders_from_nro'))
+    image = b'' if from_nro else open(a.image or os.path.join(a.port, 'out', 'renut_image.bin'), 'rb').read()
     dump = a.dump or os.path.join(a.port, 'out', 'renut_shader_dump')
     os.makedirs(REL, exist_ok=True)
 
@@ -175,7 +191,11 @@ def main():
             print(f'game files: {", ".join(dropped)} left out (the title update\'s)')
 
     # the shaders: every container of the dump, in default.xex or in a record
-    if game_cfg.get('shaders'):
+    if from_nro:
+        build['shaders'] = True
+        build['nro_shaders'] = nro_shader_count(nro)
+        print(f'shaders: {build["nro_shaders"]:,} in the NRO')
+    elif game_cfg.get('shaders'):
         wanted = {}
         for n in sorted(os.listdir(dump)):
             if re.fullmatch(r'(vs|ps)_[0-9a-f]{16}\.bin', n):
@@ -279,7 +299,8 @@ def main():
         manifest = json.load(open(path, encoding='utf-8'))
         manifest['builds'] = [b for b in manifest['builds'] if b['xex_sha256'] != build['xex_sha256']]
     manifest['version'] = a.version
-    if game_cfg.get('shaders'):
+    manifest.pop('shader_common_sha256', None)
+    if game_cfg.get('shaders') and not from_nro:
         manifest['shader_common_sha256'] = sha256(open(os.path.join(REL, 'shader_common.h'), 'rb').read())
     manifest['builds'].append(build)
     with open(path, 'w', encoding='utf-8', newline='\n') as f:

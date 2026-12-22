@@ -62,8 +62,8 @@
   <header>
     <h1><span data-game="package"></span> web installer</h1>
     <img class="icon" src="./icon.png" alt="" width="160" height="160" onerror="this.hidden = true">
-    <p class="lead">Builds the <strong>Nintendo Switch</strong> package of <strong data-game="title"></strong> from your own
-      copy. Everything runs in <strong>this browser</strong>: nothing is uploaded.</p>
+    <p class="lead">Compiles the shaders of the <strong>Nintendo Switch</strong> port of <strong data-game="title"></strong> ahead of
+      time, so the game does not stutter while it meets them. Everything runs in <strong>this browser</strong>: nothing is uploaded.</p>
     <span class="version" id="version"></span>
   </header>
   <!-- tasm-nx-installer (2026-12-21): the NRO is not on this site (it carries title update 2, which is never in git):
@@ -76,7 +76,7 @@
     <div class="chosen" id="nro-chosen">Nothing chosen yet.</div>
     <div class="detected" id="nro-detected" hidden></div>
   </section>
-  <section>
+  <section id="game-step">
     <h2><span class="n">1. </span>Choose your game</h2>
     <label class="button" for="iso">Choose the disc image (.iso)</label>
     <label class="button" for="folder">Choose an extracted folder</label>
@@ -153,8 +153,8 @@
     <p class="note" id="time-estimate"></p>
     <button id="create" class="primary" disabled>Create the zip</button>
     <!-- tasm-nx-installer (2026-12-21): the game's files are never packed (game.json "asis": the .pkz are zlib already) -->
-    <p class="note">The shaders are made from your game's own files on all of this computer's cores. The game's files
-      go in the zip as they are, only when the box above is ticked. The zip downloads while it is written.</p>
+    <p class="note">The shaders built into the NRO are compiled on all of this computer's cores. The game's files go in
+      the zip as they are, only when the box above is ticked. The zip downloads while it is written.</p>
     <progress id="bar" max="1" value="0" hidden></progress>
     <div id="status" hidden><div id="status-stage"></div><div id="status-time"></div></div>
     <div id="log" role="log" aria-live="polite"></div>

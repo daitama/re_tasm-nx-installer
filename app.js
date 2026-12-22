@@ -30,6 +30,9 @@ let lsfgFiles = null;
 // tasm-nx-installer (2026-12-21): the NRO the player chose (game.json "nro_from_player"), checked against the manifest
 let nroFile = null;
 let needsNro = false;
+// tasm-nx-installer (2026-12-22): game.json "shaders_from_nro": the game (and the DLC) are asked for only when the box
+// puts their files in the zip
+let needsGame = true;
 let lsfgBusy = false;
 let downloadFrame = null;
 
@@ -43,10 +46,18 @@ game.then((g) => {
   $('lsfg-step').hidden = !g.lsfg;
   $('nro-step').hidden = !g.nro_from_player;  // 2026-12-11: a port built with LSFG (the base's deko3d builds are)
   for (const el of document.querySelectorAll('[data-update]')) el.textContent = g.update?.[el.dataset.update] || '';
-  // the steps' numbers, over the ones this game shows
-  let n = 0;
-  for (const el of document.querySelectorAll('section:not([hidden]) h2 .n')) el.textContent = `${++n}. `;
-  $('compile-row').hidden = !g.shaders;
+  const gameSteps = () => {
+    needsGame = !g.shaders_from_nro || $('game-files').checked;
+    $('game-step').hidden = !needsGame;
+    if ($('dlc-step')) $('dlc-step').hidden = !g.dlc || !needsGame;
+    // the steps' numbers, over the ones this game shows
+    let n = 0;
+    for (const el of document.querySelectorAll('section:not([hidden]) h2 .n')) el.textContent = `${++n}. `;
+    updateCreate();
+  };
+  $('game-files').addEventListener('change', gameSteps);
+  gameSteps();
+  $('compile-row').hidden = !g.shaders || !!g.shaders_from_nro;  // from the NRO, the compile is all this page does
   $('movies-row').hidden = !g.movies;
   $('audio-row').hidden = !g.audio;
   $('reencode-note').hidden = !g.movies && !g.audio;
@@ -131,9 +142,10 @@ function show(state, text, box = detected) {
 
 // tasm-nx-installer (2026-12-21; the user: "tambahkan perkiraan waktu serta progress bar yang detail di web installer"):
 // the time it takes, before and while it runs. Measured on a 12-thread desktop PC (worker.js: 8 GLSL threads, 11
-// compile threads), Node and Chrome alike: 13,183 shaders' GLSL in about 49 min, their 29,851 variants in about 11 min.
-const MEASURED = { glslMinutes: 49, glslThreads: 8, uamMinutes: 11, uamThreads: 11 };
-const STAGES = { prepare: 'Reading your game\'s files', glsl: 'Making the shaders',
+// compile threads), Node and Chrome alike: 13,183 shaders' GLSL in about 49 min, their 29,851 variants in about 11 min
+// (15 with the cache compressed, 2026-12-22).
+const MEASURED = { glslMinutes: 49, glslThreads: 8, uamMinutes: 15, uamThreads: 11 };
+const STAGES = { prepare: 'Reading the shaders', glsl: 'Making the shaders',
                  uam: 'Compiling the shader variants for the Switch', zip: 'Writing the zip' };
 let pageTitle = document.title;  // taken again at the start (game.json names the page after it loads)
 let run = null;  // the running build: { started, lastShown, clock (lib/eta.js) }
@@ -167,9 +179,10 @@ function clock(seconds) {
 
 // the estimate before the player starts: the measured minutes scaled by this computer's threads (its CPU's speed the
 // page cannot know: a range, up to twice that)
+let glslMade = true;  // false: the shaders come out of the NRO, only the compile is left
 function estimateMinutes() {
   const t = threadsHere();
-  return MEASURED.glslMinutes * MEASURED.glslThreads / t.glsl +
+  return (glslMade ? MEASURED.glslMinutes * MEASURED.glslThreads / t.glsl : 0) +
          (compileBox.checked ? MEASURED.uamMinutes * MEASURED.uamThreads / t.cores : 0) + 1;
 }
 
@@ -178,10 +191,12 @@ async function showEstimate() {
   if (!box) return;
   const g = await game;
   if (!g.shaders) { box.hidden = true; return; }
+  glslMade = !g.shaders_from_nro;
   const t = threadsHere();
   const m = estimateMinutes();
   box.textContent = `Time: about ${minutesText(m)} to ${minutesText(2 * m)} on this computer (${t.cores + 1} threads), ` +
-                    'nearly all of it making the shaders (measured: 58 min on a 12-thread desktop PC). Keep this page ' +
+                    `nearly all of it ${glslMade ? 'making' : 'compiling'} the shaders (measured: ${glslMade ? 58 : MEASURED.uamMinutes} min on ` +
+                    'a 12-thread desktop PC). Keep this page ' +
                     'open and the computer plugged in; the page keeps the screen awake while it works.';
 }
 
@@ -229,7 +244,7 @@ let needsUpdate = false;
 game.then((g) => { needsUpdate = !!g.update; needsNro = !!g.nro_from_player; updateCreate(); });
 
 function updateCreate() {
-  create.disabled = busy || lsfgBusy || !entries || (needsUpdate && !update) || (needsNro && !nroFile);
+  create.disabled = busy || lsfgBusy || (needsGame && !entries) || (needsUpdate && !update) || (needsNro && !nroFile);
 }
 
 // list: [{ path (in the game), size, file, offset (in a disc image) }]
@@ -477,7 +492,7 @@ const helper = downloadHelper();
 helper.catch(() => {});
 
 create.addEventListener('click', async () => {
-  if (!entries || busy || (needsUpdate && !update)) return;
+  if ((needsGame && !entries) || busy || (needsUpdate && !update)) return;
   let controller;
   try {
     controller = await helper;
@@ -549,7 +564,7 @@ create.addEventListener('click', async () => {
                     leave_out: $('leave-out') ? $('leave-out').checked : true,
                     game_files: !!$('game-files')?.checked,
                     coverage: document.querySelector('input[name="coverage"]:checked')?.value };
-  worker.postMessage({ entries, dlc, update: update || [], compile: compileBox.checked, options, lsfg: lsfgFiles || [],
+  worker.postMessage({ entries: needsGame ? entries : [], dlc: needsGame ? dlc : [], update: update || [], compile: compileBox.checked, options, lsfg: lsfgFiles || [],
                        nro: nroFile,
                        port: channel.port1 }, [channel.port1]);
 });

@@ -77,8 +77,8 @@ const cores = Number(opt('threads', Math.max(1, availableParallelism() - 1)));
 const tools = {
   cores,
   glslThreads: Number(opt('glsl-threads', Math.min(cores, 8))),
-  translator: game.shaders ? await (await imp('renut_hlsl.mjs'))(quiet()) : null,
-  lzx: game.shaders ? await (await imp('lzx.mjs'))(quiet()) : null,
+  translator: game.shaders && !game.shaders_from_nro ? await (await imp('renut_hlsl.mjs'))(quiet()) : null,
+  lzx: game.shaders && !game.shaders_from_nro ? await (await imp('lzx.mjs'))(quiet()) : null,
   xexp: game.shaders && game.update ? await (await imp('xexp.mjs'))(quiet()) : null,
   startGlsl: (n) => tool('glsl_worker_node.mjs', n, glslMaker),
   startUam: (n) => tool('uam_worker_node.mjs', n, uamCompile),
@@ -114,7 +114,8 @@ async function isoFiles(iso) {
   if (!listing) throw new Error(`${iso} is not an Xbox 360 disc image`);
   return listing.map((f) => ({ path: f.path, size: f.size, read: (o, n) => read(f.offset + o, n) }));
 }
-const files = /\.iso$/i.test(gameDir) && fs.statSync(gameDir).isFile() ? await isoFiles(gameDir) : folderFiles(gameDir);
+// tasm-nx-installer (2026-12-22): "none": no game, as the page with game.json "shaders_from_nro" and its box unticked
+const files = gameDir === 'none' ? [] : /\.iso$/i.test(gameDir) && fs.statSync(gameDir).isFile() ? await isoFiles(gameDir) : folderFiles(gameDir);
 const dlcDir = opt('dlc', '');
 const updateAt = opt('update', '');
 let update = [];
@@ -165,7 +166,7 @@ if (nativeGlsl && glsl) {
 }
 if (flag('reference')) {
   const { build } = await findBuild(manifest, files);
-  build.deko3d_glsl_sha256 = report.glslSha256;
+  if (report.glslSha256) build.deko3d_glsl_sha256 = report.glslSha256;
   // ssasr-nx-installer (2026-12-02): --coverage=NAME's cache is that level's reference (the first level's is the build's)
   if (report.cacheSha256 && report.coverageLevel) build.coverage[report.coverageLevel].deko3d_shaders_sha256 = report.cacheSha256;
   else if (report.cacheSha256) build.deko3d_shaders_sha256 = report.cacheSha256;

@@ -231,6 +231,9 @@ def main():
         if cfg.get('shaders'):
             for name, key in (('deko3d_glsl.bin', 'deko3d_glsl_sha256'), ('deko3d_shaders.bin', 'deko3d_shaders_sha256')):
                 if root + name not in names:
+                    if name == 'deko3d_glsl.bin' and cfg.get('shaders_from_nro'):
+                        print('deko3d_glsl.bin: none (the NRO has the shaders)')
+                        continue
                     if name == 'deko3d_glsl.bin':
                         raise SystemExit('FAIL: no deko3d_glsl.bin')
                     print(f'{name}: not in the zip (made without the cache)')
