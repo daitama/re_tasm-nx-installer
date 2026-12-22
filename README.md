@@ -1,8 +1,8 @@
 # re_tasm-nx-installer
 
-The web installer of **[re_tasm-nx](https://github.com/daitama/re_tasm-nx)**, the unofficial Nintendo Switch port of The Amazing Spider-Man (Xbox 360). The
-port plays without it. It compiles the port's shaders for the Switch ahead of time, in your browser, so the game does
-not stutter while it meets them: nothing is uploaded, and this site holds no game data.
+The web installer of **[re_tasm-nx](https://github.com/daitama/re_tasm-nx)**, the unofficial Nintendo Switch port of The Amazing Spider-Man (Xbox 360). It is
+the recommended way to install the port, though the port also plays without it. It compiles the port's shaders for the Switch ahead of time, in your browser, so the game
+stutters much less while it meets them: nothing is uploaded, and this site holds no game data.
 
 ## For players
 
