@@ -50,7 +50,8 @@ The example in this repository is Beautiful Katamari, the base's own game: the b
    (26 + 26 `.dksh`, about 0.5 MB, about 20 s) go into the zip under `config/lsfg/Cache/Deko3D/` (sdmc:/config/lsfg, shared
    by every port and emulator: the base's ports 732-733; Cemu-nx keeps the Switch 2 shaders beside them in
    `Cache/Drako3D`; the base also reads a port's own `lsfg/Cache` as the fallback). The DLL never leaves the browser and never goes in the zip. `false` hides the step
-   (a port built without LSFG).
+   (a port built without LSFG). **tasm-nx-installer (2026-12-24)** writes them to the port's own folder instead,
+   `switch/re_tasm-nx/lsfg/Cache/` (`lib/lsfg_path.js`), and has a button for a zip of that folder alone.
    **A port of a title update's code** (blur-nx-installer, 2026-11-18) sets `"update": { "title": "title update 2" }`
    and a `texts.update` note. The page then asks for that update too: the Xbox 360 package the player has (a LIVE,
    PIRS or CON file, read in the browser by `lib/stfs.js`), the folder that holds it, or the folder it was extracted to.

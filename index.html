@@ -125,14 +125,18 @@
        shaders, made here from the player's own Lossless.dll (lib/lsfg.js); game.json "lsfg" -->
   <section id="lsfg-step" hidden>
     <h2><span class="n"></span>Add frame generation (optional)</h2>
-    <p>The port can add a generated frame between each two of the game's own (its menu's "Frame generation (LSFG)"
-      row). That needs shaders made from your own copy of Lossless Scaling's <code>Lossless.dll</code> (in its Steam
-      folder on your PC). Choose it here: the shaders are made in this browser and go into the package, in
-      <code>config/lsfg/Cache/Deko3D/</code>, the folder every port and emulator with LSFG reads (one copy is enough: skip this step if
-      your SD card has it already). The DLL never leaves this computer and is not put in the zip.</p>
+    <!-- tasm-nx-installer (2026-12-24, the user): into the port's own folder, and a zip of that folder alone -->
+    <p>The port can show a generated frame between each two of the game's own, for smoother motion. That needs shaders
+      made from your own copy of <strong>Lossless Scaling</strong> (the Windows app on Steam). Choose its
+      <code>Lossless.dll</code> here, usually in
+      <code>C:\Program Files (x86)\Steam\steamapps\common\Lossless Scaling</code>.</p>
+    <p class="note" style="margin-bottom: 12px">The shaders are made in this browser, in about a minute, and go in
+      <code>switch/<span data-game="package"></span>/lsfg/</code>. The DLL stays on this computer: it is not uploaded and
+      not put in the zip.</p>
     <label class="button" for="dll">Choose Lossless.dll</label>
     <input id="dll" type="file" accept=".dll">
     <button id="lsfg-remove" type="button" hidden>Leave it out</button>
+    <button id="lsfg-only" type="button" hidden>Download only the LSFG files</button>
     <div class="chosen" id="lsfg-state">Not added: the package has no frame generation shaders.</div>
   </section>
   <section>
@@ -187,6 +191,10 @@
       <li>Open <code>re_tasm-nx</code> once from the <strong>Album</strong> and press <strong>A</strong> to install its
         HOME Menu icon, then start the game from that icon. (Or in Sphaira: Options, <strong>Install Forwarder</strong>,
         with Address Space 39-bit and CPU Cores 4.)</li>
+      <!-- 2026-12-24: only with LSFG's shaders (app.js showLsfg). Port 1.0.0 needs the cap off; later ones do not mind -->
+      <li id="lsfg-use" hidden>Frame generation starts switched off. In the game, hold <strong>A+B+X+Y+L+R</strong> for the
+        port's menu, set <strong>Framerate cap</strong> to <strong>Off</strong> and <strong>Frame generation
+        (LSFG)</strong> to <strong>30 x2</strong>, then close the menu.</li>
       <li data-text="settings"></li>
     </ol>
   </section>

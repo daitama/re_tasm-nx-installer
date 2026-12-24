@@ -32,7 +32,7 @@
     { "name": "Stan Lee Adventure Pack", "size": 121090048 },
     { "name": "Lizard Rampage Pack", "size": 51695616 }
   ],
-  "lsfg": false,
+  "lsfg": true,
   "game_files": false,
   "texts": {
     "game": "Your Xbox 360 disc of The Amazing Spider-Man as an <code>.iso</code>, or the folder it was extracted to (with <code>default.xex</code>, <code>Data</code> and <code>Video</code>). Title update 2 is built into the NRO: it is not needed here.",

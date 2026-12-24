@@ -13,8 +13,14 @@ until the zip is written.
    Its files go in the zip, about 7 GB. If they are already on the SD card, untick the box: the page then needs no file.
 2. Optional: add the DLC. The page takes Xbox 360 packages (one file each, a long name without an extension) as they are
    or inside a `.zip`, and lists which of the four packs it found.
-3. Press **Create re_tasm-nx.zip**. The page adds the latest port by itself.
-4. Copy the zip's `switch/` folder to the root of the SD card.
+3. Optional: add frame generation (LSFG). Choose the `Lossless.dll` of your own copy of Lossless Scaling (the Windows app
+   on Steam): the page makes the shaders from it in about a minute. The DLL is not uploaded and not put in the zip.
+   If the port is on your SD card already, **Download only the LSFG files** gives a small zip with just those.
+4. Press **Create re_tasm-nx.zip**. The page adds the latest port by itself.
+5. Copy the zip's `switch/` folder to the root of the SD card.
+
+Frame generation starts switched off. In the game, hold A+B+X+Y+L+R for the port's menu, set **Framerate cap** to **Off**
+and **Frame generation (LSFG)** to **30 x2**, then close the menu.
 
 Without the game's files in the zip, copy them (`Default.xex`, `Data/`, `Video/`, `nxeart`) to `switch/re_tasm-nx/game_root/` and
 any DLC packages to `switch/re_tasm-nx/dlc/`, as they are (out of their zips: the port reads packages only). The zip holds:
@@ -25,6 +31,7 @@ any DLC packages to `switch/re_tasm-nx/dlc/`, as they are (out of their zips: th
 | `switch/re_tasm-nx/deko3d_shaders.bin`, `pipeline_list.bin` | the shaders compiled for the Switch's GPU |
 | `switch/re_tasm-nx/cache/vfs_index_game_root.bin` | the index of `game_root/`, so the first start skips the folder scan |
 | `switch/re_tasm-nx/tasm.toml` | the port's default settings |
+| `switch/re_tasm-nx/lsfg/` | the frame generation shaders, only when you chose a `Lossless.dll` |
 | `switch/re_tasm-nx/game_root/`, `dlc/` | your game's files and DLC packages, unless the box is unticked |
 
 ## Where the shaders come from

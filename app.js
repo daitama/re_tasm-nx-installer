@@ -7,6 +7,8 @@
 import { listXiso } from './lib/xiso.js';
 import { checkGameFiles, describeProblems, optionalPaths } from './lib/game_check.js';
 import { checkUpdate, updateFromPackage } from './lib/update.js';
+import { lsfgZipPath } from './lib/lsfg_path.js';
+import { ZipWriter } from './lib/zip.js';
 import { prepareLsfg } from './lib/lsfg.js';  // 2026-12-11 (pgr4-nx hand-off 6): LSFG's shaders
 import { makeClock, timeLeft } from './lib/eta.js';
 import { readDlc, mergeDlc } from './lib/dlc.js';
@@ -517,9 +519,9 @@ isoInput.addEventListener('change', async (event) => {
 // cache here (lib/lsfg.js: Performance, then Quality); the cache goes into the zip, the DLL nowhere.
 const lsfgState = $('lsfg-state'), lsfgRemove = $('lsfg-remove');
 function showLsfg(state, text) {
-  lsfgState.className = `chosen ${state}`;
+  lsfgState.className = `${state ? 'detected' : 'chosen'} ${state}`;
   lsfgState.textContent = text;
-  lsfgRemove.hidden = !lsfgFiles;
+  lsfgRemove.hidden = $('lsfg-only').hidden = $('lsfg-use').hidden = !lsfgFiles;
 }
 $('dll').addEventListener('change', async (event) => {
   const [file] = event.target.files;
@@ -535,17 +537,32 @@ $('dll').addEventListener('change', async (event) => {
       showLsfg('', `Making the ${mode === 'performance' ? 'Performance' : 'Quality'} shaders...`));
     lsfgFiles = files;
     const bytes = files.reduce((n, f) => n + f.data.length, 0);
-    showLsfg('good', `Added: ${files.length} shaders, ${(bytes / 1024).toFixed(0)} KB, made in ` +
-             `${Math.round((performance.now() - began) / 1000)} s. They go to config/lsfg/Cache/Deko3D/ on the SD card, which every ` +
-             `port and emulator with LSFG reads: one copy is enough.`);
+    showLsfg('good', `Added: ${files.filter((f) => f.path.endsWith('.dksh')).length} shaders, ${(bytes / 1024).toFixed(0)} KB, made in ` +
+             `${Math.round((performance.now() - began) / 1000)} s. They go in the package you create below. If the port is on your ` +
+             `SD card already, download only the LSFG files instead.`);
   } catch (error) {
     const known = { notDll: `${file.name} is not a Windows DLL: choose Lossless.dll itself.`,
                     missing: 'The shader maker (wasm/lsfgprep-bundle.js) could not be loaded.' };
-    showLsfg('bad', known[error.message] || `Could not make the shaders from ${file.name}: ${error.message}`);
+    const other = /\(unsupported\)/.test(error.message) &&  // a DLL without the shaders the preparer knows
+      `${file.name} has no LSFG shaders this page knows. Choose the Lossless.dll of Lossless Scaling itself, and update the app in Steam if it is old.`;
+    showLsfg('bad', known[error.message] || other || `Could not make the shaders from ${file.name}: ${error.message}`);
   } finally {
     lsfgBusy = false;
     updateCreate();
   }
+});
+// tasm-nx-installer (2026-12-24): LSFG's files alone, for a card that has the port: the same paths as in the package
+$('lsfg-only').addEventListener('click', async () => {
+  if (!lsfgFiles) return;
+  const g = await game, parts = [];
+  const zip = new ZipWriter({ write: async (bytes) => { parts.push(bytes.slice()); }, close: async () => {} });
+  for (const f of lsfgFiles) await zip.addBytes(lsfgZipPath(g, f.path), f.data);
+  await zip.finish();
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob(parts, { type: 'application/zip' }));
+  link.download = `${g.package}-lsfg.zip`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 });
 lsfgRemove.addEventListener('click', () => {
   lsfgFiles = null;
