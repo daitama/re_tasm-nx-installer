@@ -8,6 +8,7 @@ import { listXiso } from './lib/xiso.js';
 import { checkGameFiles, describeProblems, optionalPaths } from './lib/game_check.js';
 import { checkUpdate, updateFromPackage } from './lib/update.js';
 import { lsfgZipPath } from './lib/lsfg_path.js';
+import { versionsOf } from './lib/versions.js';
 import { ZipWriter } from './lib/zip.js';
 import { prepareLsfg } from './lib/lsfg.js';  // 2026-12-11 (pgr4-nx hand-off 6): LSFG's shaders
 import { makeClock, timeLeft } from './lib/eta.js';
@@ -37,6 +38,9 @@ let needsNro = false;
 // tasm-nx-installer (2026-12-22, the user: the NRO taken from the port's release, no upload by the player): its size when
 // the published site has it (game.json "nro_url", put there by .github/workflows/pages.yml), else 0: the player chooses it
 let nroOnSite = 0;
+// tasm-nx-installer (2026-12-24, the user: "fitur pemilih versi nro"): the port's version the package gets, one of the
+// manifest's (lib/versions.js); the player picks among those the site has, the newest at first
+let version = null;
 // tasm-nx-installer (2026-12-22): game.json "shaders_from_nro": the game (and the DLC) are asked for only when the box
 // puts their files in the zip
 let needsGame = true;
@@ -77,7 +81,6 @@ game.then((g) => {
   if (g.leave_out?.text) $('leave-out-text').innerHTML = g.leave_out.text;
   create.textContent = `Create ${g.package}.zip`;
   manifest.then((m) => {
-    $('version').textContent = `version ${m.version}`;
     // ssasr-nx-installer (2026-12-02; the user: "installer we will give option for 95% coverage or 99% coverage"): the
     // shader compile's coverage levels (build.coverage, tools/make_release.py --coverage), the first chosen
     const levels = m.builds[0]?.coverage || [];
@@ -130,26 +133,52 @@ function askForNro() {
   updateCreate();
 }
 
-// The NRO beside the page, if this site has it (a local copy of the page does not).
+const nroUrl = (g, v) => g.nro_url.replaceAll('{version}', v);
+
+// What the page says of the version the package gets. v: one of lib/versions.js versionsOf's.
+function useVersion(g, v) {
+  version = v.version;
+  $('version').textContent = `version ${version}`;
+  $('lsfg-cap').hidden = !(g.lsfg_cap_off || []).includes(version);  // later ones do frame generation with the cap too
+}
+
+// The NROs beside the page, if this site has them (a local copy of the page does not): the versions the player can pick.
 game.then(async (g) => {
+  const all = versionsOf(await manifest);
+  useVersion(g, all[0]);
   if (!g.nro_from_player || !g.nro_url) return;
-  try {
-    // its small .sha256 file, not the NRO: the site compresses that on its first request, which takes seconds. The size
-    // is the manifest's: the compressed file's content-length is a smaller number
-    const r = await fetch(`${g.nro_url}.sha256`, { cache: 'no-cache' });
-    const build = (await manifest).builds[0];
-    if (r.ok && (await r.text()).trim() === build.nro_sha256) nroOnSite = build.nro_size || 1;
-  } catch { /* the player chooses it */ }
-  if (!nroOnSite) return askForNro();
-  $('nro-auto').textContent = `The latest port, ${g.package} v${(await manifest).version}` +
-      (nroOnSite > 1 ? ` (${formatSize(nroOnSite)})` : '') + ', is added by itself.';
+  // each one's small .sha256 file, not the NRO: the site compresses that on its first request, which takes seconds. The
+  // size is the manifest's: the compressed file's content-length is a smaller number
+  const there = await Promise.all(all.map(async (v) => {
+    try {
+      const r = await fetch(`${nroUrl(g, v.version)}.sha256`, { cache: 'no-cache' });
+      return r.ok && (await r.text()).trim() === v.nro_sha256;
+    } catch {
+      return false;
+    }
+  }));
+  const versions = all.filter((v, i) => there[i]);
+  if (!versions.length) return askForNro();
+  const pick = $('nro-version');
+  pick.replaceChildren(...versions.map((v, i) => new Option(`v${v.version}${i ? '' : ' (latest)'}`, v.version)));
+  const picked = () => {
+    const v = versions.find((x) => x.version === pick.value);
+    useVersion(g, v);
+    nroOnSite = v.nro_size || 1;
+    nroFile = null;  // another version's, got by an earlier run
+    $('nro-about').textContent = `${v.nro_size ? `${formatSize(v.nro_size)}, ` : ''}added by itself.`;
+    $('nro-notes').hidden = !g.release_page;
+    if (g.release_page) $('nro-notes').href = g.release_page.replaceAll('{version}', v.version);
+    updateCreate();
+  };
+  pick.addEventListener('change', picked);
+  picked();
   $('nro-auto').hidden = false;
-  updateCreate();
 });
 
 async function fetchNro(g) {
-  $('status-stage').textContent = `Getting ${g.nro}...`;
-  const response = await fetch(g.nro_url);
+  $('status-stage').textContent = `Getting ${g.nro} v${version}...`;
+  const response = await fetch(nroUrl(g, version));
   if (!response.ok) throw new Error(`the site answered ${response.status}`);
   const chunks = [];
   let got = 0;
@@ -180,16 +209,18 @@ $('nro').addEventListener('change', async () => {
   const box = $('nro-detected');
   $('nro-chosen').textContent = `${file.name} (${(file.size / 1048576).toFixed(1)} MB)`;
   show('busy', 'Checking it...', box);
-  const want = (await manifest).builds.map((b) => b.nro_sha256);
+  const all = versionsOf(await manifest);
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
   const got = Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
-  if (!want.includes(got)) {
-    show('bad', 'This is not the NRO of this installer\'s release: download the one its releases page has for ' +
-         `version ${(await manifest).version}.`, box);
+  const found = all.find((v) => v.nro_sha256 === got);
+  if (!found) {
+    show('bad', 'This is not an NRO this installer knows: download the one the releases page has for version ' +
+         `${all.map((v) => v.version).join(' or ')}.`, box);
     return;
   }
   nroFile = file;
-  show('good', 'The release\'s NRO.', box);
+  useVersion(await game, found);
+  show('good', `The port's version ${found.version}.`, box);
   updateCreate();
 });
 
@@ -305,6 +336,7 @@ game.then((g) => { needsUpdate = !!g.update; needsNro = !!g.nro_from_player; upd
 function updateCreate() {
   create.disabled = busy || lsfgBusy || (needsGame && dlcBusy) || (needsGame && !entries) || (needsUpdate && !update) || (needsNro && !nroFile && !nroOnSite);
   for (const el of [dlcInput, dlcFolderInput, $('dlc-clear')]) if (el) el.disabled = busy || dlcBusy;
+  $('nro-version').disabled = busy;
   $('game-files').disabled = busy;  // the last step's text stays the one of the zip being made
   $('create-hint').hidden = busy || !needsGame || !!entries;
 }
@@ -676,6 +708,6 @@ create.addEventListener('click', async () => {
                     game_files: !!$('game-files')?.checked,
                     coverage: document.querySelector('input[name="coverage"]:checked')?.value };
   worker.postMessage({ entries: needsGame ? entries : [], dlc: needsGame ? dlc.map(({ path, size, file }) => ({ path, size, file })) : [], update: update || [], compile: compileBox.checked, options, lsfg: lsfgFiles || [],
-                       nro: nroFile,
+                       nro: nroFile, version,
                        port: channel.port1 }, [channel.port1]);
 });

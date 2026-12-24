@@ -72,6 +72,14 @@ def main():
         ok = got == sha
         bad += not ok
         print(f'{"OK " if ok else "BAD"} release/{name}' + ('' if ok else f': {got}, the manifest names {sha}'))
+    # tasm-nx-installer (2026-12-24): the versions a site offers (nro/<version>/, put there by pages.yml): not a failure
+    for v in manifest.get('versions', []) if len(sys.argv) > 1 else []:
+        try:
+            with urllib.request.urlopen(f'{sys.argv[1].rstrip("/")}/nro/{v["version"]}/{manifest["builds"][0]["nro"]}.sha256') as r:
+                there = r.read().decode().strip() == v['nro_sha256']
+        except urllib.error.HTTPError:
+            there = False
+        print(f'{"has" if there else "has not"} v{v["version"]}')
     where = sys.argv[1] if len(sys.argv) > 1 else 'git HEAD'
     print(f'{where}: {len(wanted) - bad} of {len(wanted)} release files are the ones the manifest names')
     sys.exit(1 if bad else 0)

@@ -16,11 +16,12 @@ until the zip is written.
 3. Optional: add frame generation (LSFG). Choose the `Lossless.dll` of your own copy of Lossless Scaling (the Windows app
    on Steam): the page makes the shaders from it in about a minute. The DLL is not uploaded and not put in the zip.
    If the port is on your SD card already, **Download only the LSFG files** gives a small zip with just those.
-4. Press **Create re_tasm-nx.zip**. The page adds the latest port by itself.
+4. Press **Create re_tasm-nx.zip**. The page adds the latest version of the port by itself; pick an older one in
+   **Port version** if you want it.
 5. Copy the zip's `switch/` folder to the root of the SD card.
 
 Frame generation starts switched off. In the game, hold A+B+X+Y+L+R for the port's menu, set **Framerate cap** to **Off**
-and **Frame generation (LSFG)** to **30 x2**, then close the menu.
+and **Frame generation (LSFG)** to **30 x2**, then close the menu. (Only version 1.0.0 needs the cap off.)
 
 Without the game's files in the zip, copy them (`Default.xex`, `Data/`, `Video/`, `nxeart`) to `switch/re_tasm-nx/game_root/` and
 any DLC packages to `switch/re_tasm-nx/dlc/`, as they are (out of their zips: the port reads packages only). The zip holds:
@@ -45,11 +46,14 @@ Without `"shaders_from_nro"`, the page makes the GLSL from the player's own disc
 
 ## Where the NRO comes from
 
-A web page may not read the files of a GitHub release, so `.github/workflows/pages.yml` publishes the site: it takes the
-NRO from the port's release `v<version>` (`release/manifest.json`), checks its SHA-256 and puts it in the published site
-as `nro/re_tasm-nx.nro` (`game.json` `"nro_url"`), never in git. The repository's Settings -> Pages -> Source must be
-**GitHub Actions**. After a new release of the port, push the new manifest or run the workflow again. Without a matching
-NRO the site works too, and the page asks the player for the file.
+`release/manifest.json` lists the port's versions the page offers (`"versions"`, newest first). A web page may not read the
+files of a GitHub release, so `.github/workflows/pages.yml` publishes the site: for each version it takes the NRO from the
+port's release `v<version>`, checks its SHA-256 and puts it in the published site as `nro/<version>/re_tasm-nx.nro`
+(`game.json` `"nro_url"`), never in git. The repository's Settings -> Pages -> Source must be **GitHub Actions**.
+
+A version without its release, or with another NRO in it, is left out, and the page does not offer it. So publish the
+port's release first, then push the new manifest; the other way round, run the workflow again after the release (Actions
+-> Pages -> Run workflow). With no version at all the site works too, and the page asks the player for the file.
 
 ## Compressed shader files
 
@@ -57,7 +61,18 @@ NRO the site works too, and the page asks the player for the file.
 about a tenth of the size. The page makes the dictionary itself from the shaders it compiles (`lib/zstd.js`,
 `sampleDict`): a ready-made one in `release/` would be pieces of the game's shaders, which this site must not hold.
 
-## Making a release
+## Adding a version
+
+For a new NRO with the same shaders, which is the usual case:
+
+```bash
+py -3.14 tools/add_version.py --nro <the released NRO> --version <version>
+```
+
+It compares the NRO's shaders with those of `release/re_tasm-nx.nro` and stops if they differ. The four newest versions
+stay in the list: each NRO is 172 MB, and GitHub Pages allows 1 GB. Commit `release/manifest.json`.
+
+## Making a release for new shaders
 
 From the port's tree ([re_tasm-nx](https://github.com/daitama/re_tasm-nx)), with the game extracted to `../game/disc`:
 

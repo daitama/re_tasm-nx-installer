@@ -47,6 +47,14 @@
     .packs li.found { border-color: var(--good); color: var(--good); }
     .option { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 12px; color: var(--muted); }
     .option input { margin-top: 5px; }
+    .version-row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 0 0 12px; }
+    .version-row[hidden] { display: none; }
+    .version-row label { font-weight: 700; }
+    .version-row span { color: var(--muted); }
+    .version-row a { color: var(--sky); }
+    select { background: #1b2b52; color: #fff; border: 1px solid #34508a; border-radius: 10px; padding: .45em .8em; font: inherit;
+      font-weight: 700; }
+    select:disabled { background: #111a30; border-color: #111a30; color: #5b6890; }
     .coverage { flex-direction: column; gap: 4px; margin-left: 26px; }
     .coverage label { display: flex; gap: 8px; align-items: flex-start; }
     progress { width: 100%; height: 12px; margin-top: 12px; accent-color: var(--sky); }
@@ -165,7 +173,13 @@
     <!-- 2026-11-26 (ilomilo-nx, the user: "give an option to exclude the trial video"): game.json "leave_out" -->
     <label class="option" id="leave-out-row" hidden><input id="leave-out" type="checkbox" checked>
       <span id="leave-out-text">Leave out the files this port never uses (recommended).</span></label>
-    <p id="nro-auto" hidden></p>
+    <!-- tasm-nx-installer (2026-12-24, the user): the port's versions this site has (app.js, lib/versions.js) -->
+    <div class="version-row" id="nro-auto" hidden>
+      <label for="nro-version">Port version</label>
+      <select id="nro-version"></select>
+      <span id="nro-about"></span>
+      <a id="nro-notes" target="_blank" rel="noopener">What's in it</a>
+    </div>
     <p class="note" id="time-estimate"></p>
     <button id="create" class="primary" disabled>Create the zip</button>
     <p class="note" id="create-hint" hidden>Choose your game above first, or untick its box.</p>
@@ -193,8 +207,8 @@
         with Address Space 39-bit and CPU Cores 4.)</li>
       <!-- 2026-12-24: only with LSFG's shaders (app.js showLsfg). Port 1.0.0 needs the cap off; later ones do not mind -->
       <li id="lsfg-use" hidden>Frame generation starts switched off. In the game, hold <strong>A+B+X+Y+L+R</strong> for the
-        port's menu, set <strong>Framerate cap</strong> to <strong>Off</strong> and <strong>Frame generation
-        (LSFG)</strong> to <strong>30 x2</strong>, then close the menu.</li>
+        port's menu, set <span id="lsfg-cap"><strong>Framerate cap</strong> to <strong>Off</strong> and </span><strong>Frame
+        generation (LSFG)</strong> to <strong>30 x2</strong>, then close the menu.</li>
       <li data-text="settings"></li>
     </ol>
   </section>

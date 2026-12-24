@@ -40,6 +40,8 @@ import struct
 import subprocess
 import sys
 
+from add_version import put_version
+
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REL = os.path.join(HERE, 'release')
 
@@ -304,6 +306,9 @@ def main():
     if game_cfg.get('shaders') and not from_nro:
         manifest['shader_common_sha256'] = sha256(open(os.path.join(REL, 'shader_common.h'), 'rb').read())
     manifest['builds'].append(build)
+    # tasm-nx-installer (2026-12-24): the version picker's list starts again with this one (other shaders than the older
+    # versions' in it, else tools/add_version.py is enough)
+    manifest = put_version({**manifest, 'versions': []}, a.version, open(a.nro, 'rb').read(), 1)
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(manifest, f, indent=2)
         f.write('\n')

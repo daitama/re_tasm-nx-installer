@@ -7,6 +7,7 @@ import createXexpModule from './wasm/xexp.mjs';
 import { buildPackage } from './lib/install.js';
 import { CODECS } from './lib/lz4b.js';
 import { glslMaker, uamCompile, workerPool } from './lib/pool.js';
+import { manifestFor } from './lib/versions.js';
 
 const quiet = () => ({ print: () => {}, printErr: () => {} });
 
@@ -128,7 +129,7 @@ self.onmessage = async ({ data }) => {
       loadZstd: async () => (await import('./wasm/zstd.mjs')).default(quiet()),
     };
     const report = await buildPackage({
-      game, manifest, files: gameFiles(data.entries || []), dlc: gameFiles(data.dlc || []), update: gameFiles(data.update || []),
+      game, manifest: manifestFor(manifest, data.version), files: gameFiles(data.entries || []), dlc: gameFiles(data.dlc || []), update: gameFiles(data.update || []),
       lsfg: data.lsfg || [],  // 2026-12-11: LSFG's shader cache, made on the page (lib/lsfg.js)
       fetchRelease: release, tools, sink,
       compile: data.compile !== false,

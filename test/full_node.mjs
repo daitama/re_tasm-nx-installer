@@ -20,6 +20,7 @@ import { buildPackage, findBuild } from '../lib/install.js';
 import { updateFromPackage } from '../lib/update.js';
 import { glslMaker, uamCompile, workerPool } from '../lib/pool.js';
 import { CODECS } from '../lib/lz4b.js';
+import { manifestFor } from '../lib/versions.js';
 import { encodeOpusFfmpeg } from './opus_node.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -71,6 +72,8 @@ const readJson = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const game = readJson(path.join(root, 'game.json'));
 const manifestPath = path.join(root, 'release', 'manifest.json');
 const manifest = readJson(manifestPath);
+// tasm-nx-installer (2026-12-24): --version=1.0.0: another version of the port than the newest (nro/<version>/)
+const versionNro = opt('version') && path.join(root, 'nro', opt('version'), game.nro);
 const imp = async (f) => (await import(pathToFileURL(path.join(root, 'wasm', f)).href)).default;
 const quiet = () => ({ print: () => {}, printErr: () => {} });
 const cores = Number(opt('threads', Math.max(1, availableParallelism() - 1)));
@@ -92,7 +95,7 @@ const tools = {
   ...(flag('opus') ? { encodeOpus: encodeOpusFfmpeg } : {}),
 };
 const fetchRelease = async (name, hash) => {
-  const bytes = new Uint8Array(fs.readFileSync(path.join(root, 'release', name)));
+  const bytes = new Uint8Array(fs.readFileSync(versionNro && name === game.nro ? versionNro : path.join(root, 'release', name)));
   const got = Buffer.from(await crypto.subtle.digest('SHA-256', bytes)).toString('hex');
   if (hash && got !== hash) throw new Error(`release/${name} is not the one the manifest names (${got})`);
   return bytes;
@@ -133,7 +136,7 @@ else if (updateAt) {
   console.log(`${stamp()} ${pkg.name}: ${update.length} files`);
 }
 const report = await buildPackage({
-  game, manifest, files, dlc: dlcDir ? folderFiles(dlcDir) : [], update, fetchRelease, tools, sink, compile: !flag('no-compile'),
+  game, manifest: manifestFor(manifest, opt('version')), files, dlc: dlcDir ? folderFiles(dlcDir) : [], update, fetchRelease, tools, sink, compile: !flag('no-compile'),
   options: { movies: !flag('no-movies'), audio: !flag('no-audio'), leave_out: !flag('keep-unused'), game_files: flag('with-game'),
              coverage: opt('coverage', undefined) },
   events: {

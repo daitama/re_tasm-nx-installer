@@ -1,12 +1,24 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "versions": [
+    {
+      "version": "1.1.0",
+      "nro_sha256": "bfa3b2a95496ba55840e5eaef36ddc48e4ca6b51aa9a2dc4676af517c4a9dc26",
+      "nro_size": 180472153
+    },
+    {
+      "version": "1.0.0",
+      "nro_sha256": "99e5ab646d28318017962ff56c841701ee6494cf19e45e50c59d4ec7e2fd67d4",
+      "nro_size": 180545881
+    }
+  ],
   "builds": [
     {
       "edition": "Xbox 360 disc",
       "xex_sha256": "7b10cddd19ea8ceb923581dddc9642bbf1c3c76301d34144d61851dc8ab4edf2",
       "nro": "re_tasm-nx.nro",
-      "nro_sha256": "99e5ab646d28318017962ff56c841701ee6494cf19e45e50c59d4ec7e2fd67d4",
-      "nro_size": 180545881,
+      "nro_sha256": "bfa3b2a95496ba55840e5eaef36ddc48e4ca6b51aa9a2dc4676af517c4a9dc26",
+      "nro_size": 180472153,
       "game_files": {
         "Data/01_Tower_010_Lobby.pkz": 14286848,
         "Data/01_Tower_020_Office.pkz": 5144576,
